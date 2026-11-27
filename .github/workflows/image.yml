@@ -1,20 +1,57 @@
-# Build + sign the YUKI OS image — UNVERIFIED (never run). Manual trigger only until it is proven.
+# Build the YUKI OS image (+ installer ISO). UNVERIFIED until its first green run.
+# Run it by hand: Actions → image → Run workflow.
 name: image
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch:
+    inputs:
+      iso:
+        description: 'Also build an installer ISO (slow, ~40 min)'
+        type: boolean
+        default: true
 permissions: { contents: read, packages: write, id-token: write }
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/yuki-os
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - name: Build tokens
-        run: node tools/build-tokens.mjs
-      - name: Build image
-        run: podman build -t ghcr.io/${{ github.repository_owner }}/yuki-os:dev -f native/image/Containerfile .
-      - name: Push
+      - name: Free disk space (the image + ISO need ~30 GB)
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u ${{ github.actor }} --password-stdin
-          podman push ghcr.io/${{ github.repository_owner }}/yuki-os:dev
-      - uses: sigstore/cosign-installer@v3
-      - name: Sign (keyless)
-        run: cosign sign --yes ghcr.io/${{ github.repository_owner }}/yuki-os:dev
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build design tokens
+        run: node tools/build-tokens.mjs
+      - name: Lower-case image name (registries require it)
+        run: echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"
+      - name: Build image
+        run: sudo podman build -t "$IMAGE:dev" -f native/image/Containerfile .
+      - name: Push to GitHub Packages
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman push "$IMAGE:dev"
+      - name: Build installer ISO (bootc-image-builder)
+        if: ${{ inputs.iso }}
+        run: |
+          mkdir -p output
+          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
+            -v ./output:/output -v /var/lib/containers/storage:/var/lib/containers/storage \
+            quay.io/centos-bootc/bootc-image-builder:latest --type anaconda-iso --rootfs btrfs "$IMAGE:dev"
+          sudo find output -name '*.iso' -exec mv {} output/yuki-os-dev-x86_64.iso \;
+          sudo chown -R "$USER" output
+          sha256sum output/yuki-os-dev-x86_64.iso | tee output/yuki-os-dev-x86_64.iso.sha256
+          ls -lh output
+      - name: Upload ISO (download from this run's page, kept 14 days)
+        if: ${{ inputs.iso }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuki-os-dev-x86_64-iso
+          path: |
+            output/yuki-os-dev-x86_64.iso
+            output/yuki-os-dev-x86_64.iso.sha256
+          retention-days: 14
+          compression-level: 0
