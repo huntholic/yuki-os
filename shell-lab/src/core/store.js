@@ -79,7 +79,7 @@ export function sanitize(s) {
   a.wallFit = pick(a.wallFit, ['fill', 'fit', 'center'], 'fill');
   a.wallMono = a.wallMono !== false;
   a.showRefs = a.showRefs === true;
-  a.wallpaper = pick(a.wallpaper, ['ink', 'plain', 'ref-hands', 'ref-blade', 'ref-eyes', ...(a.customWall ? ['custom'] : [])], 'ink');
+  a.wallpaper = pick(a.wallpaper, ['ink', 'enso-clock', 'plain', 'ref-hands', 'ref-blade', 'ref-eyes', ...(a.customWall ? ['custom'] : [])], 'ink');
   a.transparency = pick(a.transparency, ['full', 'reduced'], 'full');
   x.contrast = pick(x.contrast, ['normal', 'high'], 'normal');
   x.density = pick(x.density, ['compact', 'normal', 'roomy'], 'normal');

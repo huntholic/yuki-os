@@ -20,7 +20,7 @@ export function createPower(ctx) {
   let layoutKey = '';
   function applyPrefs() {
     const map = { tbpos: 'taskbar.position', tbhide: 'taskbar.autohide', tbalign: 'taskbar.align', corners: 'window.corners', font: 'ui.font', perf: 'ui.performance',
-      cursor: 'a11y.cursor', spacing: 'a11y.spacing', ring: 'a11y.focusRing', filter: 'a11y.filter', focusdim: 'desktop.focusDim', icons: 'desktop.icons' };
+      cursor: 'a11y.cursor', spacing: 'a11y.spacing', ring: 'a11y.focusRing', filter: 'a11y.filter', focusdim: 'desktop.focusDim', icons: 'desktop.icons', bubbles: 'notify.bubbles' };
     for (const [attr, k] of Object.entries(map)) root.dataset[attr] = String(P(k));
     root.style.setProperty('--wall-dim', String(P('wall.dim') / 100));
     root.style.setProperty('--wall-blur', P('wall.blur') + 'px');

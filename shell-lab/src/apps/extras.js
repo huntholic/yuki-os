@@ -77,7 +77,7 @@ export function screenshotApp(ctx) {
   };
 }
 
-async function snapshot(ctx, region, skip) {
+export async function snapshot(ctx, region, skip) {
   const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
   const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
   const g = c.getContext('2d'); g.scale(dpr, dpr);

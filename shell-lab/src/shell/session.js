@@ -15,7 +15,7 @@ export function runBoot(node, { reduced }) {
   });
 }
 
-export function createLock({ node, store, device, onUnlock, setAccessibility }) {
+export function createLock({ node, store, device, onUnlock, setAccessibility, glance }) {
   let release = null, timer = null, unsub = null;
   const locked = () => !node.classList.contains('away');
 
@@ -42,6 +42,7 @@ export function createLock({ node, store, device, onUnlock, setAccessibility }) 
           <div style="display:grid"><b style="font-weight:500">Guest</b><span style="font-size:12px;color:#aaa">Shell lab session</span></div>
           ${store.get('pin') ? `<form id="lkPin" class="pinform"><input id="lkIn" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="PIN" aria-label="PIN"><button class="unlock" id="lkGo">Unlock</button></form>` : `<button class="unlock" id="lkGo">Unlock</button>`}
         </div>
+        <div class="lglance" id="lkGl">${glance?.() ?? ''}</div>
         <div class="lmsg" id="lkMsg">${esc(store.get('prefs')?.['lock.message'] || '')}</div>
         <div class="hint" id="lkHint">${store.get('pin') ? 'Lab PIN — keeps this screen private from a quick look. It is not a security boundary in a browser.' : 'No PIN set. Add one in Settings › Security. In YUKI OS this is where you authenticate (password, PIN or security key).'}</div>
       </div>

@@ -51,6 +51,8 @@ No install, no build, no dependencies, no network calls.
 - **Yuki Assist** — open apps, add events and notes, start timers, switch spaces. Asks before every new kind of action, logs everything, refuses to delete. (No language model in this build — it says so.)
 - **Workflows** — "Focus session", "Start work", "Wind down", or build your own.
 
+**New in 0.7 — Only on YUKI:** Ensō Clock wallpaper that fills with your day · **Yuki Pill** live activities · **Panel Mode** (windows become a manga page) · **Zen** · **Shelf** · **Scratchpad** · Ctrl Z **Undo** for files · text **snippets** · ink theme change · lock-screen glance.
+
 **New in 0.6 — 120 features** ([full list](docs/FEATURES.md)): **Yuki Care** optimiser with live FPS, Boost and benchmarks · Calculator · Clock · Focus · Text Editor · PDF viewer · Photos editor with manga **Ink** and **Tone** looks · voice/screen Recorder · Camera · Quick Look and bulk rename in Files · Overview, tiling, keep-on-top, emoji and clipboard pickers · PIN lock, screen time, backup & restore.
 
 **Accessibility** — keyboard for everything (`F6` moves between regions), screen-reader names on every control, high contrast, text size, density, reduced motion, large touch targets, phone layout.

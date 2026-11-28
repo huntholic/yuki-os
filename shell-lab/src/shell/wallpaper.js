@@ -3,6 +3,7 @@
 
 export const WALLPAPERS = [
   { id: 'ink', name: 'Ensō', kind: 'original', note: 'Original · procedural' },
+  { id: 'enso-clock', name: 'Ensō Clock', kind: 'original', note: 'The stroke grows with your day' },
   { id: 'plain', name: 'Obsidian', kind: 'original', note: 'Original · solid' },
   { id: 'ref-hands', name: 'Two Blades', kind: 'reference', src: 'assets/wallpapers/reference/wall-hands.png', note: 'Reference — not licensed for release' },
   { id: 'ref-blade', name: 'Edge', kind: 'reference', src: 'assets/wallpapers/reference/wall-blade.png', note: 'Reference — not licensed for release' },
@@ -23,7 +24,10 @@ function rng(seed) { // mulberry32
  * @param {HTMLCanvasElement} canvas
  * @param {{w:number,h:number,dark:boolean,seed?:number,detail?:number}} o
  */
-export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1 }) {
+/** How much of the waking day (06:00–24:00) has passed, 0–1. */
+export function dayProgress(d = new Date()) { const m = d.getHours() * 60 + d.getMinutes(); return Math.min(1, Math.max(0, (m - 360) / 1080)); }
+
+export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 1, dots = 0, clock = false }) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.max(1, Math.round(w * dpr));
   canvas.height = Math.max(1, Math.round(h * dpr));
@@ -40,7 +44,12 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1 }) {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 
   // ensō: arc from -110° clockwise ~318°, heavy start, dry tail
-  const a0 = (-110 * Math.PI) / 180, sweep = (318 * Math.PI) / 180;
+  const full = (318 * Math.PI) / 180, a0 = clock ? -Math.PI / 2 : (-110 * Math.PI) / 180, sweep = clock ? Math.max(0.04, progress) * Math.PI * 2 * 0.985 : full;
+  if (clock) {   // the path the day will take: a faint dotted guide with 18 hour marks
+    c.strokeStyle = `rgba(${ink},${dark ? 0.12 : 0.14})`; c.lineWidth = 1; c.setLineDash([2, 7]);
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    for (let k = 0; k < 18; k++) { const a = -Math.PI / 2 + k / 18 * Math.PI * 2; c.fillStyle = `rgba(${ink},${k % 6 === 0 ? 0.5 : 0.22})`; c.beginPath(); c.arc(cx + Math.cos(a) * (R + R * 0.17), cy + Math.sin(a) * (R + R * 0.17), k % 6 === 0 ? 2.4 : 1.4, 0, Math.PI * 2); c.fill(); }
+  }
   const thick = R * 0.2;
   const bristles = Math.round(170 * detail), steps = Math.round(260 * detail);
   for (let b = 0; b < bristles; b++) {
@@ -63,6 +72,11 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1 }) {
     }
     c.stroke();
   }
+  // one ink drop for every task finished today (clock only)
+  for (let i = 0; i < Math.min(dots, 36); i++) {
+    const a = -Math.PI / 2 + (i + .5) / 36 * Math.PI * 2, rr = R * 0.78;
+    c.fillStyle = `rgba(${ink},.85)`; c.beginPath(); c.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 3.2 + r() * 1.4, 0, Math.PI * 2); c.fill();
+  }
   // splatter where the brush landed
   const sx = cx + Math.cos(a0) * R, sy = cy + Math.sin(a0) * R;
   for (let i = 0; i < 70 * detail; i++) {
@@ -72,14 +86,14 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1 }) {
   }
   // the blade: a fine tapered stroke crossing the circle
   const x1 = cx - R * 1.35, y1 = cy + R * 0.95, x2 = cx + R * 1.45, y2 = cy - R * 1.05;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < (clock ? 0 : 3); k++) {
     c.strokeStyle = `rgba(${ink},${[0.9, 0.35, 0.15][k]})`;
     c.lineWidth = [1.6, 3.5, 7][k];
     c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
   }
   const fade = c.createLinearGradient(x1, y1, x2, y2);
   fade.addColorStop(0, paper); fade.addColorStop(0.18, 'rgba(0,0,0,0)'); fade.addColorStop(0.85, 'rgba(0,0,0,0)'); fade.addColorStop(1, paper);
-  c.strokeStyle = fade; c.lineWidth = 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  if (!clock) { c.strokeStyle = fade; c.lineWidth = 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
 
   // faint screentone in the top-right corner
   c.fillStyle = `rgba(${ink},${dark ? 0.07 : 0.08})`;
@@ -98,7 +112,8 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1 }) {
 export const CUSTOM = { id: 'custom', name: 'Your picture', kind: 'custom', note: 'From your files' };
 const FIT = { fill: 'cover', fit: 'contain', center: 'auto' };
 
-export function renderWallpaper(host, id, { dark, detail = 1, src = '', fit = 'fill' }) {
+export function renderWallpaper(host, id, opts) {
+  const { dark, detail = 1, src = '', fit = 'fill' } = opts;
   if (id === 'custom') {
     host.replaceChildren();
     const d = document.createElement('div');
@@ -109,11 +124,11 @@ export function renderWallpaper(host, id, { dark, detail = 1, src = '', fit = 'f
   }
   const wp = byId(id);
   host.replaceChildren();
-  if (wp.id === 'ink') {
+  if (wp.id === 'ink' || wp.id === 'enso-clock') {
     const cv = document.createElement('canvas');
     host.append(cv);
     const { width, height } = host.getBoundingClientRect();
-    drawInk(cv, { w: width || innerWidth, h: height || innerHeight, dark, detail });
+    drawInk(cv, { w: width || innerWidth, h: height || innerHeight, dark, detail, ...(wp.id === 'enso-clock' ? { clock: true, progress: dayProgress(), dots: opts.dots ?? 0 } : {}) });
   } else if (wp.id === 'plain') {
     const d = document.createElement('div');
     d.style.cssText = `position:absolute;inset:0;background:${dark ? '#050505' : '#ececea'}`;

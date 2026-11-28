@@ -99,3 +99,14 @@ test('layout: tiles never overlap and stay inside the area', () => {
 test('emoji: searchable set', () => {
   assert.ok(EMOJI.length > 120); assert.equal(searchEmoji('fire')[0].e, '🔥'); assert.ok(searchEmoji('heart').length >= 3);
 });
+
+import { panels } from '../../shell-lab/src/shell/signature.js';
+test('panel mode: manga page layouts never overlap and fill the page', () => {
+  const a = { x: 0, y: 0, w: 1400, h: 800 };
+  for (let n = 1; n <= 10; n++) {
+    const r = panels(n, a); assert.equal(r.length, n);
+    for (const x of r) assert.ok(x.x >= 0 && x.y >= 0 && x.x + x.w <= a.w && x.y + x.h <= a.h && x.w > 100 && x.h > 100, `n=${n}`);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const p = r[i], q = r[j]; assert.ok(p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y, `overlap n=${n}`); }
+  }
+  const three = panels(3, a); assert.ok(three[0].w * three[0].h > three[1].w * three[1].h, 'first panel is the hero');
+});

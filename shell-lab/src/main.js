@@ -40,6 +40,8 @@ import { photosApp } from './apps/photos.js';
 import { recorderApp, cameraApp, captureScreen } from './apps/capture.js';
 import { careApp } from './apps/care.js';
 import { createPower } from './shell/power.js';
+import { createSignature } from './shell/signature.js';
+import { createLive } from './shell/live.js';
 import { coerce } from './core/prefs.js';
 import * as ANS from './core/answers.js';
 
@@ -109,12 +111,13 @@ function applyAll() {
   let wall = flow.current().wall || store.get('appearance.wallpaper');
   const ap = store.get('appearance');
   if (wall === 'custom' && !ap.customWall) wall = 'ink';
-  const key = `${wall}|${resolved.theme}|${innerWidth}x${innerHeight}|${wall === 'custom' ? ap.customWall + ap.wallFit + ap.wallMono : ''}`;
+  const dots = wall === 'enso-clock' ? flow.spaces().reduce((n, s) => n + (s.tasks ?? []).filter(t => t.done).length, 0) : 0;
+  const key = `${wall}|${resolved.theme}|${innerWidth}x${innerHeight}|${wall === 'custom' ? ap.customWall + ap.wallFit + ap.wallMono : ''}|${wall === 'enso-clock' ? Math.floor(Date.now() / 300000) + ':' + dots : ''}`;
   if (key !== wallKey) {
     wallKey = key;
     if (wall === 'custom') paintCustom(ap, key);
     else {
-      const wp = renderWallpaper($('#wp'), wall, { dark: resolved.theme !== 'light' });
+      const wp = renderWallpaper($('#wp'), wall, { dark: resolved.theme !== 'light', dots });
       $('#wpref').textContent = wp.kind === 'reference' ? 'Reference art · not licensed for release' : '';
     }
   }
@@ -158,6 +161,7 @@ async function setCustomWallpaper(src, name, { quiet = false } = {}) {
 }
 applyAll();
 watchEnv(applyAll);
+setInterval(() => { if ((flow.current().wall || store.get('appearance.wallpaper')) === 'enso-clock') applyAll(); }, 60000);   // the Ensō Clock grows every 5 minutes
 store.subscribe(p => { if (p === '*' || /^(appearance|accessibility|quick|notifications\.silent|flow)/.test(p)) applyAll(); });
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(applyAll, 150); });
 const setNight = on => { store.set('quick.nightLight', on); announce(on ? 'Night light on' : 'Night light off'); };
@@ -165,7 +169,7 @@ const setNight = on => { store.set('quick.nightLight', on); announce(on ? 'Night
 // ---- lock ----
 let firstUnlock = true;
 const lockUI = createLock({
-  node: $('#lock'), store, device,
+  node: $('#lock'), store, device, glance: () => live?.glance() ?? '',
   onUnlock: () => {
     power?.afterUnlock(firstUnlock);
     if (!firstUnlock) return;
@@ -201,6 +205,7 @@ ctx.setWallpaper = setCustomWallpaper;
 // ---- timers ----
 ctx.startTimer = o => startTimer(o);
 function startTimer({ ms, label }) {
+  if (live) return live.startTimer({ ms, label });   // timers live in the Yuki Pill
   setTimeout(() => notifications.post({ app: 'timers', priority: 'urgent', title: `${label} — time's up`, body: `${fmtDuration(ms)} timer finished.` }), ms);
   toast(`${label} set for ${fmtDuration(ms)}`, { icon: 'clock' });
 }
@@ -226,8 +231,14 @@ ctx.runWorkflow = async id => {
 };
 
 // ---- 0.6 actions ----
-let power = null;
+let power = null, sig = null, live = null;
 const extraActions = () => !power ? [] : [
+  { id: 'a-scratch', group: 'Actions', title: 'Scratchpad', subtitle: 'Alt X · a note one key away', icon: 'edit', keywords: 'scratch pad quick note jot', run: () => live.scratch(true) },
+  ...(live?.undoCount() ? [{ id: 'a-undo', group: 'Actions', title: 'Undo last file action', subtitle: 'Ctrl Z', icon: 'refresh', keywords: 'undo restore back', run: () => live.undoLast() }] : []),
+  { id: 'a-panel', group: 'Actions', title: sig.panelOn() ? 'Panel Mode off' : 'Panel Mode — windows as a manga page', subtitle: 'Alt P', icon: 'grid', keywords: 'panel manga page layout comic tile windows', run: () => sig.panelMode() },
+  { id: 'a-zen', group: 'Actions', title: sig.zenOn() ? 'Leave Zen' : 'Zen — one window and the Ensō Clock', subtitle: 'Alt Z', icon: 'moon', keywords: 'zen focus distraction free calm hide', run: () => sig.zenMode() },
+  { id: 'a-shelf', group: 'Actions', title: 'Open the Shelf', subtitle: 'Alt J', icon: 'archive', keywords: 'shelf drop park files later', run: () => sig.toggleShelf(true) },
+  { id: 'a-ensoclock', group: 'Actions', title: 'Wallpaper: Ensō Clock', subtitle: 'The brush stroke grows with your day', icon: 'clock', keywords: 'enso clock wallpaper day progress', run: () => store.set('appearance.wallpaper', 'enso-clock') },
   { id: 'a-overview', group: 'Actions', title: 'Overview — all windows', subtitle: 'Alt O · or the top-left corner', icon: 'grid', keywords: 'overview expose windows switch mission', run: () => power.overview(true) },
   { id: 'a-desktop', group: 'Actions', title: 'Show desktop', subtitle: 'Alt D', icon: 'home', keywords: 'show desktop minimise all hide windows', run: () => power.showDesktop() },
   { id: 'a-tile', group: 'Actions', title: 'Tile all windows', subtitle: 'Alt T', icon: 'grid', keywords: 'tile arrange grid layout windows', run: () => power.tileAll('grid') },
@@ -375,6 +386,11 @@ S.add('Alt+.', 'Emoji & symbols', () => power.picker('emoji'), 'General');
 S.add('Mod+Shift+V', 'Paste from clipboard history', () => power.picker('clip'), 'General');
 S.add('Mod+Shift+F', 'Performance overlay (FPS)', () => power.perfHud(), 'General');
 S.add('Alt+B', 'Boost on/off', () => power.boost(), 'General');
+S.add('Alt+P', 'Panel Mode on/off', () => sig.panelMode(), 'Windows');
+S.add('Alt+Z', 'Zen on/off', () => sig.zenMode(), 'General');
+S.add('Alt+J', 'Shelf', () => sig.toggleShelf(), 'General');
+S.add('Alt+X', 'Scratchpad', () => live.scratch(), 'General');
+S.add('Mod+Z', 'Undo the last file action (outside text fields)', () => { if (document.activeElement?.matches?.('input,textarea,[contenteditable]')) return false; live.undoLast(); }, 'General');
 S.add('Alt+W', 'Close window', () => { const w = wm.front(); if (!w) return false; wm.close(w); }, 'Windows');
 
 function cycleRegions(dir) {
@@ -395,6 +411,7 @@ addEventListener('keydown', e => {
   if (lockUI.locked() || !$('#restore').hidden) return;
   if (e.key === 'Escape') {
     if (power?.closeOverlays()) return;
+    if (sig?.zenOn()) { sig.zenMode(false); return; }
     if (command.isOpen()) return command.close();
     if (notifications.isOpen()) return notifications.closeCenter();
     if (tb.qp.isOpen()) return tb.qp.close();
@@ -410,6 +427,10 @@ addEventListener('keydown', e => {
 // ---- 0.6 shell features ----
 Object.assign(ctx, { lock: () => lockUI.lock(), locked: () => lockUI.locked(), setRecording: on => document.body.classList.toggle('recording', on) });
 power = createPower(ctx);
+sig = createSignature(ctx);
+Object.assign(ctx, { addToShelf: sig.addToShelf, panelMode: sig.panelMode, zenMode: sig.zenMode, toggleShelf: sig.toggleShelf });
+live = createLive(ctx);
+Object.assign(ctx, { scratch: live.scratch, undoLast: live.undoLast });
 Object.assign(ctx, { say: power.say, sound: power.sound, focus: power.focus, longTasks: power.longTasks, boost: power.boost, perfHud: power.perfHud, captureScreen: () => captureScreen(ctx) });
 
 // ---- start ----
@@ -417,4 +438,4 @@ lockUI.lock();
 runBoot($('#boot'), { reduced: resolved.motion === 'reduced' }).then(() => $('#lkGo')?.focus());
 
 // Read-only handle for automated UI tests.
-window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, power, ctx, version: '0.6.0' });
+window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, power, ctx, version: '0.7.0' });

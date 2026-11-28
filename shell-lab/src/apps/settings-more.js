@@ -10,6 +10,7 @@ export const MORE_PAGES = [
   ['security', 'Security & lock', 'lock', 'pin password lock auto lock idle privacy'],
   ['wellbeing', 'Wellbeing', 'target', 'screen time usage break reminders eyes focus pomodoro'],
   ['apps', 'Default & startup apps', 'grid', 'default apps open with startup login launch'],
+  ['snippets', 'Text snippets', 'edit', 'snippets text expander shortcut abbreviation autocomplete'],
   ['backup', 'Backup & restore', 'download', 'backup export restore import move computer'],
 ];
 
@@ -78,6 +79,7 @@ export function renderMore(id, main, ctx) {
   if (id === 'wellbeing') { wellbeing(main, ctx); return true; }
   if (id === 'apps') { appsPage(main, ctx); return true; }
   if (id === 'backup') { backup(main, ctx); return true; }
+  if (id === 'snippets') { snippets(main, ctx); return true; }
   return false;
 }
 export const a11yMoreRows = R.a11yMore;
@@ -154,4 +156,16 @@ function backup(main, ctx) {
     try { localStorage.setItem('yuki.shell-lab', JSON.stringify({ ...data.settings, vfsSeeded: true })); } catch { /* storage blocked */ }
     ctx.toast('Restored — restarting…', { icon: 'check' }); setTimeout(() => location.reload(), 900);
   };
+}
+
+function snippets(main, ctx) {
+  const list = ctx.lists('snippets');
+  main.innerHTML = page('Text snippets', 'Type a short key that starts with “;” and press Space — it turns into the full text, in any app.') + `
+    <div class="list" id="snL">${list.length ? list.map((s, i) => `<div class="item"><code class="mono" style="min-width:90px">${esc(s.k)}</code><span style="flex:1;white-space:pre-wrap;overflow-wrap:anywhere">${esc(s.v)}</span><button class="ibtn" data-del="${i}" aria-label="Delete snippet ${esc(s.k)}">${ic('trash')}</button></div>`).join('') : '<div class="empty"><b>No snippets yet.</b><span>Try ;addr for your address or ;sig for your email signature.</span></div>'}</div>
+    <form id="snF" class="row" style="gap:8px;margin-top:12px;align-items:flex-start"><input class="field mono" name="k" placeholder=";addr" aria-label="Key, starts with ;" style="width:110px" required pattern=";[A-Za-z0-9_-]{1,24}"><textarea class="field" name="v" placeholder="The full text" aria-label="Full text" rows="2" style="flex:1;min-height:38px" required maxlength="400"></textarea><button class="btn pri">${ic('plus')}Add</button></form>`;
+  $('#snF', main).onsubmit = e => {
+    e.preventDefault(); const f = new FormData(e.target), k = String(f.get('k')).trim(), v = String(f.get('v'));
+    ctx.setList('snippets', [...ctx.lists('snippets').filter(s => s.k !== k), { k, v }]); announce(`Snippet ${k} added`); snippets(main, ctx);
+  };
+  $$('[data-del]', main).forEach(b => (b.onclick = () => { ctx.setList('snippets', ctx.lists('snippets').filter((_, i) => i !== +b.dataset.del)); snippets(main, ctx); }));
 }

@@ -233,3 +233,76 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
   .carehead{flex-direction:column;text-align:center}.lab{grid-template-columns:1fr}
   #deskicons{display:none}
 }
+
+/* ================= YUKI signatures ================= */
+/* speech-bubble notifications */
+html[data-bubbles=true] .toast{background:#fbfbf8!important;color:#0a0a0a;border:2.5px solid #0a0a0a;border-radius:26px;box-shadow:5px 6px 0 rgba(0,0,0,.85);backdrop-filter:none;position:relative;overflow:visible}
+html[data-bubbles=true] .toast small{color:#555}
+html[data-bubbles=true] .toast .ic{background:#0a0a0a;color:#fff;border-radius:50%}
+html[data-bubbles=true] .toast .ibtn{color:#0a0a0a}
+html[data-bubbles=true] .toast::before{content:"";position:absolute;right:34px;top:-14px;width:22px;height:16px;background:#0a0a0a;clip-path:polygon(70% 0,100% 100%,0 100%)}
+html[data-bubbles=true] .toast::after{content:"";position:absolute;right:37px;top:-9px;width:16px;height:12px;background:#fbfbf8;clip-path:polygon(70% 0,100% 100%,0 100%)}
+html[data-bubbles=true][data-tbpos=top] .toast::before,html[data-bubbles=true][data-tbpos=top] .toast::after{top:auto;bottom:-14px;transform:scaleY(-1)}
+html[data-bubbles=true][data-tbpos=top] .toast::after{bottom:-9px}
+html[data-bubbles=true] .toast.urgent{border-width:3.5px;box-shadow:6px 7px 0 #0a0a0a}
+
+/* Panel Mode: the desktop becomes a manga page */
+body.panelmode .win{border-radius:2px!important;border:3px solid #0a0a0a!important;box-shadow:0 0 0 2px var(--win),6px 8px 0 rgba(0,0,0,.65)!important}
+html[data-theme=dark] body.panelmode .win{border-color:#f2f2f2!important;box-shadow:0 0 0 2px #000,6px 8px 0 rgba(255,255,255,.12)!important}
+body.panelmode #wp{filter:contrast(1.1)}
+body.pageturn #wins{animation:pageturn .6s var(--ease)}
+@keyframes pageturn{0%{transform:perspective(1800px) rotateY(-10deg) translateX(-2%);opacity:.3;clip-path:inset(0 0 0 60%)}100%{transform:none;opacity:1;clip-path:inset(0)}}
+
+/* Zen */
+body.zen #taskbar,body.zen #widgets,body.zen #deskicons,body.zen #shelf,body.zen .win.zenhide{opacity:0!important;pointer-events:none!important;transition:opacity .5s}
+body.zen .win.front{box-shadow:0 40px 120px rgba(0,0,0,.6)!important}
+
+/* Shelf */
+#shelf{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:640;display:flex;align-items:center}
+.shelftab{width:26px;height:74px;border-radius:12px 0 0 12px;background:var(--win);border:1px solid var(--line2);border-right:0;display:grid;place-items:center;align-content:center;gap:4px;color:var(--t2);box-shadow:var(--shadow)}
+.shelftab b{font:600 10px var(--mono)}
+#shelf.drop .shelftab,#shelf.open .shelftab{color:var(--t1);background:var(--s3)}
+#shelf.drop{outline:2px dashed var(--acc);outline-offset:-2px}
+.shelfbody{width:260px;max-height:60vh;overflow:auto;background:var(--win);border:1px solid var(--line2);border-right:0;border-radius:14px 0 0 14px;padding:12px;display:grid;gap:6px;box-shadow:var(--shadow)}
+.shelfbody[hidden]{display:none}
+.shitem{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:var(--s1);border:1px solid var(--line);cursor:grab;font-size:var(--t-sm)}
+.shitem span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sigcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.sigcard{display:grid;gap:6px;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line2);background:linear-gradient(160deg,var(--s2),var(--s1));transition:transform .2s var(--ease),border-color .2s}
+.sigcard:hover,.sigcard:focus-visible{transform:translateY(-2px);border-color:var(--t1)}
+.sigcard b{font-weight:500}.sigcard>span{font-size:var(--t-sm);color:var(--t2)}
+
+/* ---- 0.7 live layer: Yuki Pill, Scratchpad, lock glance ---- */
+#pill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 900; }
+#pill[hidden] { display: none; }
+.pillmin { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--t1); color: var(--bg); font: inherit; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.25); position: relative; overflow: hidden; transition: transform .2s ease; }
+.pillmin:hover { transform: scale(1.04); }
+.pillmin .pic svg { width: 15px; height: 15px; }
+.pillmin b { font-size: 13px; letter-spacing: .02em; }
+.pillmin i { font-style: normal; font-size: 11px; opacity: .7; }
+.pbar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; }
+.pbar span { display: block; height: 100%; background: currentColor; opacity: .6; transition: width .5s linear; }
+#pill.open .pillx { background: var(--win); color: var(--t1); border: 1.5px solid var(--t1); border-radius: 18px; padding: 8px; min-width: 320px; box-shadow: 0 12px 40px rgba(0,0,0,.3); animation: pillgrow .18s ease-out; }
+@keyframes pillgrow { from { transform: scale(.85); opacity: 0; } }
+.pa { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
+.pa + .pa { border-top: 1px solid var(--line); }
+.pa .pt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.pa .pt small { opacity: .65; font-size: 11px; }
+body.zen #pill, body.boost #pill .pbar span { transition: none; }
+
+#scratch { position: fixed; right: 18px; bottom: 70px; width: min(380px, 92vw); height: 300px; z-index: 880; display: flex; flex-direction: column; background: var(--win); color: var(--t1); border: 1.5px solid var(--t1); border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.28); animation: pillgrow .16s ease-out; }
+#scratch[hidden] { display: none; }
+.sph { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--line); }
+.sph b { flex: 1; display: flex; gap: 6px; align-items: center; }
+.sph .faint { font-size: 11px; }
+#spT { flex: 1; border: 0; resize: none; padding: 12px; background: transparent; color: inherit; font: 14px/1.55 var(--mono); outline: none; }
+
+.lglance { display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 10px 0 4px; font-size: 13px; opacity: .85; }
+.lglance:empty { display: none; }
+.lglance span { display: inline-flex; gap: 6px; align-items: center; }
+.lglance svg { width: 14px; height: 14px; }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .55s; }
+::view-transition-new(root) { animation-name: inkreveal; }
+::view-transition-old(root) { animation: none; }
+@keyframes inkreveal { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }

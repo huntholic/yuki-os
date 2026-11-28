@@ -236,6 +236,7 @@ export function filesApp(ctx) {
           { label: starred().has(f.path) ? 'Remove from Starred' : 'Add to Starred', icon: 'star', run: () => toggleStar(f.path) },
           { label: 'Colour label…', icon: 'palette', run: () => labelDialog(f) },
           ...(f.kind === 'file' && !f.path.startsWith('/Desktop/') ? [{ label: 'Copy to Desktop', icon: 'grid', run: async () => { await vfs.mkdir('/Desktop').catch(() => {}); await vfs.write('/Desktop/' + f.name, await vfs.readBlob(f.path), { overwrite: false }).then(() => toast('Copied to Desktop', { icon: 'grid' })).catch(e => toast(e.message, { icon: 'info' })); } }] : []),
+          { label: 'Put on the Shelf', icon: 'archive', run: () => ctx.addToShelf?.('file', f.path) },
           { label: 'Properties', icon: 'info', kbd: 'Alt Enter', run: () => properties(f) },
           { label: 'Copy path', icon: 'copy', run: () => ctx.copyText(f.path, 'Path copied') },
           { label: 'Show in folder', icon: 'folder', run: () => { go(dirname(f.path)); sel = f.path; } },
