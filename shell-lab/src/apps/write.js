@@ -73,7 +73,7 @@ export function writeApp(ctx) {
           ${F('insertUnorderedList', 'Bulleted list', '•≡')}${F('insertOrderedList', 'Numbered list', '1≡')}
           ${F('justifyLeft', 'Align left', '⇤')}${F('justifyCenter', 'Center', '↔')}${F('justifyRight', 'Align right', '⇥')}${F('justifyFull', 'Justify', '☰')}
           <span class="osep"></span>
-          ${B('wTable', 'grid', 'Insert table')}${B('wLink', 'link', 'Insert link', 'Ctrl K')}${B('wFind', 'search', 'Find and replace', 'Ctrl F')}
+          ${B('wTable', 'grid', 'Insert table')}${B('wLink', 'link', 'Insert link', 'Ctrl Shift K')}${B('wFind', 'search', 'Find and replace', 'Ctrl F')}
           <span style="flex:1"></span>
           ${B('wOutline', 'layers', 'Outline')}${B('wFocus', 'eye', 'Focus mode')}${B('wExport', 'more', 'Export')}
         </div>
@@ -142,7 +142,7 @@ export function writeApp(ctx) {
       ], r.right - 220, r.bottom + 4, { label: 'Export' }); };
       body.addEventListener('keydown', e => {
         if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
-        if (k === 's') { e.preventDefault(); save(e.shiftKey || !path); } else if (k === 'o') { e.preventDefault(); $('#wOpen', body).click(); } else if (k === 'f') { e.preventDefault(); $('#wFind', body).click(); } else if (k === 'k') { e.preventDefault(); e.stopPropagation(); $('#wLink', body).click(); }
+        if (k === 's') { e.preventDefault(); save(e.shiftKey || !path); } else if (k === 'o') { e.preventDefault(); $('#wOpen', body).click(); } else if (k === 'f') { e.preventDefault(); $('#wFind', body).click(); } else if (k === 'k' && e.shiftKey) { e.preventDefault(); e.stopPropagation(); $('#wLink', body).click(); }   // plain Ctrl K stays Yuki Command
         else if (k === 'n') { e.preventDefault(); $('#wNew', body).click(); }
       });
       if (typeof arg === 'string' && arg) open(arg);
