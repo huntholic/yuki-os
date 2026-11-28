@@ -75,7 +75,7 @@ export function sanitizePrefs(p) {
 const LIST_CAP = 200;
 const cleanObj = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => /^[a-zA-Z0-9_]{1,24}$/.test(k) && ['string', 'number', 'boolean'].includes(typeof v))
   .map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, 400) : v]));
-export const LISTS = ['habits', 'alarms', 'clocks', 'starred', 'labels', 'pinnedNotes', 'calcHistory', 'focusLog', 'shelf', 'snippets'];
+export const LISTS = ['habits', 'alarms', 'clocks', 'starred', 'labels', 'pinnedNotes', 'calcHistory', 'focusLog', 'shelf', 'snippets', 'storeQueue', 'machines'];
 export function sanitizeLists(l) {
   const src = l && typeof l === 'object' && !Array.isArray(l) ? l : {};
   const out = Object.fromEntries(LISTS.map(k => [k, (Array.isArray(src[k]) ? src[k] : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, LIST_CAP).map(cleanObj)]));

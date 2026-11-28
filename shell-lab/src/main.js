@@ -27,7 +27,7 @@ import { terminalApp } from './apps/terminal.js';
 import { monitorApp } from './apps/monitor.js';
 import { mediaApp } from './apps/media.js';
 import { clipboardApp, screenshotApp, libraryApp, briefApp } from './apps/extras.js';
-import { webApp, softwareApp, openExternal } from './apps/web.js';
+import { webApp, openExternal } from './apps/web.js';
 import { resolve as resolveWeb, looksLikeUrl, hostOf, ENGINES } from './core/web.js';
 import { assistApp } from './apps/assist.js';
 import { createVFS, memoryBackend, opfsBackend, seedHome, typeOf, extOf, dirname, MIME } from './core/vfs.js';
@@ -42,6 +42,9 @@ import { careApp } from './apps/care.js';
 import { createPower } from './shell/power.js';
 import { createSignature } from './shell/signature.js';
 import { createLive } from './shell/live.js';
+import { storeApp } from './apps/store.js';
+import { machinesApp } from './apps/machines.js';
+import { search as storeSearch } from './core/catalog.js';
 import { coerce } from './core/prefs.js';
 import * as ANS from './core/answers.js';
 
@@ -78,7 +81,7 @@ ctx.setList = (k, v) => store.set('lists', { ...store.get('lists'), [k]: v });
 const apps = {
   files: filesApp(ctx), notes: notesApp(ctx), calendar: calendarApp(ctx), tasks: tasksApp(ctx), terminal: terminalApp(ctx),
   brief: briefApp(ctx), assist: assistApp(ctx), monitor: monitorApp(ctx), media: mediaApp(ctx), clipboard: clipboardApp(ctx),
-  screenshot: screenshotApp(ctx), library: libraryApp(ctx), web: webApp(ctx), software: softwareApp(ctx),
+  screenshot: screenshotApp(ctx), library: libraryApp(ctx), web: webApp(ctx), software: storeApp(ctx), machines: machinesApp(ctx),
   care: careApp(ctx), calculator: calculatorApp(ctx), clock: clockApp(ctx), focus: focusApp(ctx), editor: editorApp(ctx), photos: photosApp(ctx),
   recorder: recorderApp(ctx), camera: cameraApp(ctx), viewer: viewerApp(ctx), settings: settingsApp(ctx), welcome: welcomeApp(ctx), about: aboutApp(ctx),
 };
@@ -96,6 +99,7 @@ ctx.openFile = path => {
   if (t === 'pdf') return wm.open('viewer', path);
   if (t === 'code') return wm.open(P['defaults.code'], path);
   if (['text', 'sheet'].includes(t)) return wm.open('editor', path);
+  if (['exe', 'msi'].includes(extOf(path))) return wm.open('settings', 'windows');
   wm.open('files', dirname(path));
   toast('No app in this build opens this kind of file yet — preview it in Files.', { icon: 'info' });
 };
@@ -254,7 +258,7 @@ const extraActions = () => !power ? [] : [
 
 // ---- Yuki Command providers ----
 const P = {
-  apps: () => [...Object.entries(apps).map(([id, a]) => ({ id: 'app-' + id, group: 'Apps', title: a.name, subtitle: 'App', icon: a.icon, keywords: id + (id === 'web' ? ' browser internet google chrome firefox' : id === 'software' ? ' store install download flathub apps' : ''), suggest: true, run: () => wm.open(id) })),
+  apps: () => [...Object.entries(apps).map(([id, a]) => ({ id: 'app-' + id, group: 'Apps', title: a.name, subtitle: 'App', icon: a.icon, keywords: id + (id === 'web' ? ' browser internet google chrome firefox' : id === 'software' ? ' store install download flathub apps microsoft store' : id === 'machines' ? ' virtual machine vm virtualbox vmware windows linux os boot' : ''), suggest: true, run: () => wm.open(id) })),
     ...store.get('webapps').map(w => ({ id: 'wa-' + w.id, group: 'Apps', title: w.name, subtitle: 'Web app · ' + hostOf(w.url), icon: 'globe', keywords: 'web ' + hostOf(w.url), run: () => openExternal(w.url, ctx) }))],
   settings: () => SETTINGS_INDEX.map(s => ({ id: 'set-' + s.id, group: 'Settings', title: s.title, subtitle: s.real ? 'Settings' : 'Settings · planned', icon: s.icon, keywords: s.keywords, run: () => wm.open('settings', s.id) })),
   spaces: () => flow.spaces().flatMap((s, i) => [
@@ -327,8 +331,8 @@ const recentProvider = () => {
 };
 const command = createCommand({
   node: $('#cmd'), scrim: $('#scrim'),
-  providers: { static: [P.workflows, P.apps, P.spaces, P.actions, P.settings, P.clipboard, P.help], query: [answers], recent: recentProvider },
-  onRun: item => { if (item.id && !['calc', 'conv', 'timer', 'web-open', 'web-search'].includes(item.id) && !/^(ans-|cap-)/.test(item.id) && !item.id.startsWith('clip-')) store.set('recent', [{ id: item.id }, ...store.get('recent').filter(r => r.id !== item.id)].slice(0, 8)); },
+  providers: { static: [P.workflows, P.apps, P.spaces, P.actions, P.settings, P.clipboard, P.help], query: [answers, q => q.trim().length < 3 ? [] : storeSearch(q).slice(0, 2).map(a => ({ id: 'store-' + a.id, group: 'YUKI Store', title: `Get ${a.name}`, subtitle: `${a.cat} · ${a.web && a.fp ? 'web + desktop' : a.web ? 'web' : 'desktop'}`, icon: 'bag', keywords: a.name, run: () => wm.open('software', a.id) }))], recent: recentProvider },
+  onRun: item => { if (item.id && !['calc', 'conv', 'timer', 'web-open', 'web-search'].includes(item.id) && !/^(ans-|cap-|store-)/.test(item.id) && !item.id.startsWith('clip-')) store.set('recent', [{ id: item.id }, ...store.get('recent').filter(r => r.id !== item.id)].slice(0, 8)); },
 });
 
 // ---- taskbar ----

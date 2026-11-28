@@ -31,6 +31,16 @@ RUN rpm -q firefox plasma-discover plasma-discover-flatpak
 RUN mkdir -p /etc/flatpak/remotes.d && \
     curl -fsSL https://dl.flathub.org/repo/flathub.flatpakrepo -o /etc/flatpak/remotes.d/flathub.flatpakrepo
 
+# Windows apps: .exe/.msi open with `yuki-run-exe` (Bottles/Wine, asks before installing).
+# `yuki-windows-apps` sets up Bottles, Steam (Proton), Heroic or a Windows VM — each only on the user's yes.
+# kdialog is used for the prompts.
+RUN rpm -q kdialog || (dnf -y install kdialog && dnf clean all)
+
+# YUKI Machines: virtual machines with QEMU/KVM + libvirt (per-user session, no root needed),
+# UEFI (edk2) and a software TPM (swtpm) so Windows 11 installs. `yuki-vm` wraps it; `yuki-switch` restarts into another OS.
+RUN dnf -y install qemu-kvm libvirt-daemon-kvm libvirt-client virt-install virt-viewer edk2-ovmf swtpm swtpm-tools osinfo-db-tools virtiofsd \
+      && dnf clean all
+
 # Security baseline: keep SELinux enforcing and firewalld on (do not weaken for convenience)
 RUN systemctl enable firewalld.service && \
     sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config

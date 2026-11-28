@@ -10,6 +10,7 @@ export const MORE_PAGES = [
   ['security', 'Security & lock', 'lock', 'pin password lock auto lock idle privacy'],
   ['wellbeing', 'Wellbeing', 'target', 'screen time usage break reminders eyes focus pomodoro'],
   ['apps', 'Default & startup apps', 'grid', 'default apps open with startup login launch'],
+  ['windows', 'Windows apps', 'monitor', 'windows exe msi wine bottles proton steam games discord vm virtual machine compatibility'],
   ['snippets', 'Text snippets', 'edit', 'snippets text expander shortcut abbreviation autocomplete'],
   ['backup', 'Backup & restore', 'download', 'backup export restore import move computer'],
 ];
@@ -80,6 +81,7 @@ export function renderMore(id, main, ctx) {
   if (id === 'apps') { appsPage(main, ctx); return true; }
   if (id === 'backup') { backup(main, ctx); return true; }
   if (id === 'snippets') { snippets(main, ctx); return true; }
+  if (id === 'windows') { windowsApps(main, ctx); return true; }
   return false;
 }
 export const a11yMoreRows = R.a11yMore;
@@ -168,4 +170,20 @@ function snippets(main, ctx) {
     ctx.setList('snippets', [...ctx.lists('snippets').filter(s => s.k !== k), { k, v }]); announce(`Snippet ${k} added`); snippets(main, ctx);
   };
   $$('[data-del]', main).forEach(b => (b.onclick = () => { ctx.setList('snippets', ctx.lists('snippets').filter((_, i) => i !== +b.dataset.del)); snippets(main, ctx); }));
+}
+
+function windowsApps(main, ctx) {
+  const rows = [
+    ['Native Linux apps', 'Discord, Spotify, Chrome, VS Code, OBS, Zoom, Telegram, Steam', 'Install from YUKI Store (Flathub). Best speed, no tricks.', 'Works'],
+    ['Windows programs (.exe / .msi)', 'Most everyday tools and older apps', 'Double-click the file — YUKI opens it with Bottles (Wine). Asks once before installing Bottles.', 'Most work'],
+    ['Windows games', 'Elden Ring, Cyberpunk, GTA V single-player, CS2, Marvel Rivals', 'Steam with Proton. Check protondb.com for a game first.', 'Most work'],
+    ['Games with kernel anti-cheat', 'Valorant, League of Legends, Fortnite, Warzone, Apex', 'Blocked by the game makers, not by YUKI. Use Windows on another drive.', 'Don’t run'],
+    ['Pro apps with tight Windows ties', 'Adobe Creative Cloud, MS Office desktop, some CAD/ERP', 'Use the web versions, a Linux alternative, or a Windows virtual machine.', 'Usually not'],
+  ];
+  main.innerHTML = page('Windows apps', 'No OS except Windows runs every Windows app. YUKI covers most of them, and is honest about the rest.') + `
+    <div class="list">${rows.map(([k, eg, how, st]) => `<div class="item" style="align-items:flex-start;gap:12px"><span style="flex:1"><b>${esc(k)}</b><br><span class="faint small">${esc(eg)}</span><br><span class="small">${esc(how)}</span></span><span class="chip">${esc(st)}</span></div>`).join('')}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="waCopy">${ic('copy')}Copy setup command</button><button class="btn" id="waSoft">${ic('bag')}Open YUKI Store</button></div>
+    <p class="faint small" style="margin-top:10px">In YUKI OS, “Copy setup command” gives <code class="mono">yuki-windows-apps</code> — it sets up Bottles, Steam, Heroic or a Windows VM, each only if you tick it. This browser lab can’t run .exe files.</p>`;
+  $('#waCopy', main).onclick = () => navigator.clipboard?.writeText('yuki-windows-apps').then(() => ctx.toast('Copied — run it in YUKI OS', { icon: 'copy' }), () => ctx.toast('Copy blocked by the browser', { icon: 'info' }));
+  $('#waSoft', main).onclick = () => ctx.openApp ? ctx.openApp('software') : null;
 }

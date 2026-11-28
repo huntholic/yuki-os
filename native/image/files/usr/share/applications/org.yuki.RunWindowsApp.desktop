@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Run Windows app
+Comment=Open .exe and .msi programs with Bottles (Wine)
+Exec=yuki-run-exe %f
+Icon=application-x-ms-dos-executable
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;
+NoDisplay=true

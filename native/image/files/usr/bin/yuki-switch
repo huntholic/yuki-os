@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# yuki-switch — restart straight into another installed OS (dual boot) once, then come back to YUKI next time. UNVERIFIED.
+set -euo pipefail
+if bootctl is-installed >/dev/null 2>&1; then
+  mapfile -t E < <(bootctl list --json=short | python3 -c 'import json,sys;[print(e["id"]+"\t"+e.get("title",e["id"])) for e in json.load(sys.stdin)]')
+  sel=$(printf '%s\n' "${E[@]}" | kdialog --title "Restart into…" --menu "Pick a system. Save your work first — open apps will close." $(printf '%s\n' "${E[@]}" | awk -F'\t' '{printf "%s \"%s\" ", $1, $2}') 2>/dev/null) || exit 0
+  exec systemctl reboot --boot-loader-entry="$sel"
+else
+  mapfile -t E < <(awk -F"'" '/^menuentry /{print $2}' /boot/grub2/grub.cfg 2>/dev/null || pkexec awk -F"'" '/^menuentry /{print $2}' /boot/grub2/grub.cfg)
+  [[ ${#E[@]} -gt 0 ]] || { kdialog --msgbox "No other systems found in the boot menu." 2>/dev/null; exit 0; }
+  args=(); i=0; for e in "${E[@]}"; do args+=("$i" "$e"); i=$((i+1)); done
+  n=$(kdialog --title "Restart into…" --menu "Pick a system. Save your work first — open apps will close." "${args[@]}" 2>/dev/null) || exit 0
+  pkexec grub2-reboot "${E[$n]}" && exec systemctl reboot
+fi

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Windows apps
+Comment=Set up Bottles, Steam (Proton), Heroic or a Windows virtual machine
+Exec=yuki-windows-apps
+Icon=wine
+Categories=System;Settings;
+Keywords=windows;exe;wine;proton;steam;games;vm;

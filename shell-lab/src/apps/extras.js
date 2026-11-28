@@ -6,7 +6,7 @@ import { renderWallpaper } from '../shell/wallpaper.js';
 import { fileIcon, fmtDate } from './files.js';
 import { todayStr } from './calendar.js';
 
-const CATEGORIES = { Essentials: ['files', 'notes', 'calendar', 'tasks', 'brief', 'editor'], Internet: ['web', 'software'], Tools: ['care', 'terminal', 'monitor', 'calculator', 'clock', 'focus', 'clipboard', 'screenshot', 'recorder', 'assist'], Media: ['photos', 'media', 'camera'], System: ['settings', 'library', 'about', 'welcome'] };
+const CATEGORIES = { Essentials: ['files', 'notes', 'calendar', 'tasks', 'brief', 'editor'], Internet: ['web', 'software'], Tools: ['care', 'machines', 'terminal', 'monitor', 'calculator', 'clock', 'focus', 'clipboard', 'screenshot', 'recorder', 'assist'], Media: ['photos', 'media', 'camera'], System: ['settings', 'library', 'about', 'welcome'] };
 
 export function clipboardApp(ctx) {
   return {

@@ -67,7 +67,7 @@ export function createLive(ctx) {
     sp.hidden = !show;
     if (show) { try { $('#spT', sp).value = await vfs.readText(SP); } catch { $('#spT', sp).value = ''; } $('#spT', sp).focus(); }
   }
-  $('#spT', sp).addEventListener('input', () => { clearTimeout(spT); $('#spSaved', sp).textContent = '…'; spT = setTimeout(async () => { await vfs.write(SP, $('#spT', sp).value, { overwrite: true }); $('#spSaved', sp).textContent = 'Saved'; }, 400); });
+  $('#spT', sp).addEventListener('input', () => { clearTimeout(spT); $('#spSaved', sp).textContent = '…'; spT = setTimeout(() => vfs.write(SP, $('#spT', sp).value, { overwrite: true }).then(() => ($('#spSaved', sp).textContent = 'Saved'), e => ($('#spSaved', sp).textContent = 'Not saved: ' + e.message)), 400); });
   $('#spX', sp).onclick = () => scratch(false);
   $('#spNote', sp).onclick = async () => { const v = $('#spT', sp).value.trim(); if (!v) return; const name = (v.split('\n')[0].replace(/^#+\s*/, '').slice(0, 40) || 'Note').replace(/[\\/:*?"<>|]/g, '_'); await vfs.write(`/Notes/${name}.md`, v, { overwrite: false }).then(() => toast(`Saved as “${name}”`, { icon: 'note' })).catch(e => toast(e.message, { icon: 'info' })); };
   sp.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); scratch(false); } });

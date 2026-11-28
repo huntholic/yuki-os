@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# yuki-windows-apps — one place to set up Windows compatibility. Each step asks first. UNVERIFIED.
+set -euo pipefail
+pick=$(kdialog --title "Windows apps on YUKI" --checklist "What do you want to set up? (each is a Flatpak from Flathub)" \
+  bottles "Bottles — run .exe / .msi programs (Wine)" on \
+  steam   "Steam — Windows games via Proton" on \
+  heroic  "Heroic — Epic, GOG and Amazon games" off \
+  boxes   "GNOME Boxes — a full Windows virtual machine (needs your own Windows licence)" off 2>/dev/null) || exit 0
+declare -A ID=( [bottles]=com.usebottles.bottles [steam]=com.valvesoftware.Steam [heroic]=com.heroicgameslauncher.hgl [boxes]=org.gnome.Boxes )
+for k in $pick; do k=${k//\"/}; flatpak install -y --user flathub "${ID[$k]}"; done
+kdialog --msgbox "Done. Double-click any .exe to run it. Games: open Steam › Settings › Compatibility › enable Steam Play for all titles." 2>/dev/null || true

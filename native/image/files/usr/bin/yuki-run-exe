@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# yuki-run-exe — open a Windows program (.exe / .msi) on YUKI OS. UNVERIFIED on hardware.
+# Route: Bottles (Wine, sandboxed Flatpak). Games: Steam + Proton. Anything that still fails: a Windows VM (GNOME Boxes).
+# Nothing is installed without the user saying yes. Nothing is sent anywhere except Flathub downloads the user approves.
+set -euo pipefail
+file="${1:-}"
+BOTTLES=com.usebottles.bottles
+ask() { kdialog --title "Windows app" --yesno "$1" 2>/dev/null; }
+say() { kdialog --title "Windows app" --msgbox "$1" 2>/dev/null || echo "$1"; }
+
+if [[ -z "$file" || ! -f "$file" ]]; then say "Pick a .exe or .msi file to run."; exit 1; fi
+
+if ! flatpak info "$BOTTLES" >/dev/null 2>&1; then
+  ask "To run Windows programs YUKI uses Bottles (built on Wine). It is about 500 MB from Flathub and runs apps in their own sandbox.
+
+Install Bottles now?" || exit 0
+  flatpak install -y --user flathub "$BOTTLES"
+  # Let Bottles read the file the user picked, and nothing else extra
+  flatpak override --user --filesystem="$(dirname "$file")":ro "$BOTTLES"
+fi
+
+flatpak run "$BOTTLES" -e "$file" || say "This program didn't start under Wine.
+
+Try: Bottles › New bottle › “Gaming” or “Application” environment.
+Games: install them through Steam (Proton is built in).
+Still no luck: Settings › Apps › Windows apps › Windows virtual machine."

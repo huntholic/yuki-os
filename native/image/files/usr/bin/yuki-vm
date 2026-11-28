@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# yuki-vm — YUKI Machines on QEMU/KVM via libvirt (per-user session, no root). UNVERIFIED on hardware.
+# Safety: a snapshot is taken before every start; stop is a clean shutdown; nothing is deleted without typing the name.
+set -euo pipefail
+CONN=qemu:///session
+DIR="${XDG_DATA_HOME:-$HOME/.local/share}/yuki/machines"; mkdir -p "$DIR"
+V() { virsh -c "$CONN" "$@"; }
+die() { echo "yuki-vm: $*" >&2; exit 1; }
+usage() { cat <<U
+yuki-vm create NAME --os ID --ram GB --cpus N --disk GB --iso FILE [--uefi] [--tpm] [--share DIR]
+yuki-vm list | start NAME | stop NAME | open NAME
+yuki-vm snapshots NAME | restore NAME SNAPSHOT | delete NAME
+U
+}
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  create)
+    name="${1:?name}"; shift; os=linux2022 ram=4 cpus=2 disk=30 iso='' uefi='' tpm='' share=''
+    while [[ $# -gt 0 ]]; do case "$1" in
+      --os) os=$2; shift 2;; --ram) ram=$2; shift 2;; --cpus) cpus=$2; shift 2;; --disk) disk=$2; shift 2;;
+      --iso) iso=$2; shift 2;; --uefi) uefi=1; shift;; --tpm) tpm=1; shift;; --share) share=$2; shift 2;; *) die "unknown option $1";; esac; done
+    [[ -f "$iso" ]] || die "installer not found: $iso"
+    V dominfo "$name" >/dev/null 2>&1 && die "a machine called “$name” already exists"
+    free=$(df -BG --output=avail "$DIR" | tail -1 | tr -dc 0-9); (( free > disk + 5 )) || die "not enough free space: need ${disk} GB + 5 GB spare, have ${free} GB"
+    if osinfo-query os short-id="$os" 2>/dev/null | grep -q "$os"; then osarg="name=$os"; else osarg="detect=on,require=off"; fi
+    args=(--connect "$CONN" --name "$name" --memory $((ram*1024)) --vcpus "$cpus" --osinfo "$osarg"
+          --disk "path=$DIR/$name.qcow2,size=$disk,format=qcow2,bus=virtio" --cdrom "$iso"
+          --graphics spice --video virtio --sound default --network user --noautoconsole)
+    [[ -n $uefi ]] && args+=(--boot uefi)
+    [[ -n $tpm ]] && args+=(--tpm backend.type=emulator,backend.version=2.0,model=tpm-crb)
+    [[ -n $share ]] && args+=(--memorybacking source.type=memfd,access.mode=shared --filesystem "source=$share,target=yuki-share,driver.type=virtiofs")
+    virt-install "${args[@]}"
+    echo "Created “$name”. Opening it…"; exec virt-viewer --connect "$CONN" --attach "$name" ;;
+  list) V list --all ;;
+  start)
+    name="${1:?name}"; snap="before-start-$(date +%Y%m%d-%H%M%S)"
+    if V domstate "$name" | grep -q 'shut off'; then
+      V snapshot-create-as "$name" "$snap" "Taken by YUKI before start" --atomic >/dev/null && echo "Safety snapshot: $snap"
+      # keep the newest 5 automatic snapshots
+      V snapshot-list "$name" --name | grep '^before-start-' | sort | head -n -5 | while read -r s; do V snapshot-delete "$name" "$s" >/dev/null; done
+    fi
+    V start "$name" 2>/dev/null || true; exec virt-viewer --connect "$CONN" --attach "$name" ;;
+  open) exec virt-viewer --connect "$CONN" --attach "${1:?name}" ;;
+  stop) V shutdown "${1:?name}" && echo "Asked “$1” to shut down cleanly (like pressing its power button)." ;;
+  snapshots) V snapshot-list "${1:?name}" ;;
+  restore)
+    name="${1:?name}"; s="${2:?snapshot}"
+    read -r -p "Go back to “$s”? Changes made in “$name” after it will be lost. Type the machine name to confirm: " a
+    [[ "$a" == "$name" ]] || die "cancelled"
+    V snapshot-revert "$name" "$s" && echo "“$name” is back to “$s”." ;;
+  delete)
+    name="${1:?name}"
+    read -r -p "Delete “$name” and its disk for good? Type the machine name to confirm: " a
+    [[ "$a" == "$name" ]] || die "cancelled"
+    V destroy "$name" >/dev/null 2>&1 || true
+    V undefine "$name" --nvram --snapshots-metadata --remove-all-storage && echo "Deleted “$name”." ;;
+  *) usage ;;
+esac

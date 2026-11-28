@@ -306,3 +306,78 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 ::view-transition-new(root) { animation-name: inkreveal; }
 ::view-transition-old(root) { animation: none; }
 @keyframes inkreveal { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
+
+/* ---- YUKI Store ---- */
+.ystore .side .item[aria-current=true] { background: var(--s2); color: var(--t1); }
+.ystore .side .item svg { width: 16px; height: 16px; }
+.ystore .badge:empty { display: none; }
+.ystore .badge { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--t1); color: var(--bg); font-size: 11px; text-align: center; }
+.stbar { padding: 12px var(--pad); border-bottom: 1px solid var(--line); }
+.stsearch { display: flex; align-items: center; gap: 8px; max-width: 520px; margin: 0 auto; position: relative; }
+.stsearch > svg { position: absolute; left: 12px; width: 16px; height: 16px; opacity: .6; pointer-events: none; }
+.stsearch .field { padding-left: 36px; border-radius: 999px; width: 100%; }
+.stbody { flex: 1; overflow: auto; padding: var(--pad); scroll-behavior: smooth; }
+.stile { color: var(--t1); flex: none; }
+.shero { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 28px 32px; border: 1.5px solid var(--t1); border-radius: 20px; margin-bottom: 26px; position: relative; overflow: hidden;
+  background: repeating-linear-gradient(115deg, transparent 0 18px, color-mix(in srgb, var(--t1) 5%, transparent) 18px 19px), var(--s1); animation: shin .5s var(--ease, ease) both; }
+@keyframes shin { from { opacity: 0; transform: translateY(8px); } }
+.shero h1 { font-size: 34px; font-weight: 600; margin: 4px 0 6px; letter-spacing: -.01em; }
+.shero p { max-width: 46ch; margin: 0 0 16px; color: var(--t2); }
+.shart { filter: drop-shadow(6px 6px 0 color-mix(in srgb, var(--t1) 25%, transparent)); }
+.srow { margin-bottom: 26px; }
+.srow h2 { font-size: var(--t-lg); font-weight: 600; margin: 0 0 4px; }
+.srow > .faint { margin: 0 0 10px; }
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 8px; }
+.scard { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 6px; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); color: inherit; font: inherit; cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+.scard:hover, .scard:focus-visible { transform: translateY(-2px); border-color: var(--t1); }
+
+.scard .sm { display: flex; flex-direction: column; min-width: 0; }
+.scard .sm b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scard .sm span { font-size: var(--t-xs); color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scard .chip { justify-self: start; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--line2); border-radius: 999px; font-size: 11px; color: var(--t2); }
+.chip.on { background: var(--t1); color: var(--bg); border-color: var(--t1); }
+.chip svg { width: 11px; height: 11px; }
+.scats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+.scat { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s; }
+.scat:hover, .scat:focus-visible { border-color: var(--t1); }
+.scat span { font-size: var(--t-xs); color: var(--t3); }
+.sdetail { display: flex; gap: 28px; align-items: center; margin: 14px 0 22px; }
+.sdetail h1 { font-size: 30px; font-weight: 600; margin: 0; }
+.sdetail p { margin: 6px 0 14px; max-width: 60ch; }
+.sfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 24px; }
+.sfacts > div { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.sfacts b { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.sfacts span { font-size: var(--t-sm); color: var(--t2); }
+.sfacts code { font-size: var(--t-xs); color: var(--t3); overflow-wrap: anywhere; }
+.scmd { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--line2); border-radius: 10px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .shero { grid-template-columns: 1fr; } .shart { display: none; } .sdetail { flex-direction: column; align-items: flex-start; } }
+.sico { position: relative; display: inline-block; flex: none; }
+.sico > .stile { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sico > .sreal { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .2s; }
+.sico > .sreal.ok { opacity: 1; }
+.sico:has(.sreal.ok) > .stile { visibility: hidden; }
+.scard .sico { grid-row: span 2; }
+.shart .sico, .sdetail .sico { filter: none; }
+
+/* ---- YUKI Machines ---- */
+.ymach .side .item[aria-current=true] { background: var(--s2); }
+.ymach h1 { font-size: 24px; font-weight: 600; margin: 0; }
+.otile { color: var(--t1); flex: none; }
+.ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ocard { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); color: inherit; font: inherit; cursor: pointer; transition: transform .15s, border-color .15s; }
+.ocard:hover, .ocard:focus-visible { transform: translateY(-2px); border-color: var(--t1); }
+.ocard span { font-size: var(--t-xs); color: var(--t3); }
+.ocard.off { opacity: .55; }
+.mhead { display: flex; align-items: center; gap: 16px; margin: 8px 0 16px; }
+.mhead p { margin: 4px 0 0; }
+.mcmds { display: grid; gap: 8px; margin-top: 14px; }
+.mcmd { display: grid; grid-template-columns: 170px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.mcmd code { font-size: 12px; overflow-wrap: anywhere; color: var(--t2); }
+.mform { display: grid; gap: 12px; max-width: 560px; }
+.mform label { display: grid; gap: 6px; font-size: var(--t-sm); }
+.mform output { float: right; color: var(--t2); }
+.merr:empty { display: none; }
+.merr { display: grid; gap: 4px; padding: 10px 12px; border: 1.5px solid var(--t1); border-radius: 10px; font-size: var(--t-sm); }
+.merr svg { width: 13px; height: 13px; vertical-align: -2px; }
+@media (max-width: 640px) { .mcmd { grid-template-columns: 1fr auto; } .mcmd span { grid-column: 1 / -1; } }
