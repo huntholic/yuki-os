@@ -142,7 +142,7 @@ function backup(main, ctx) {
     const out = { yuki: 'backup', version: 1, made: new Date().toISOString(), settings: ctx.store.get(), files: [] };
     for (const f of files) out.files.push({ path: f.path, data: b64(await (await ctx.vfs.readBlob(f.path)).arrayBuffer()) });
     const blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `YUKI backup ${new Date().toISOString().slice(0, 10)}.yuki`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    a.href = URL.createObjectURL(blob); a.download = `YUKI backup ${new Date().toISOString().slice(0, 10)}.yuki`; a.click(); ctx.setPref('backup.last', Date.now()); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     info.textContent = `${files.length} files · ${(blob.size / 1048576).toFixed(1)} MB`; announce('Backup ready');
   };
   $('#bkIn', main).onchange = async e => {
@@ -181,7 +181,7 @@ function windowsApps(main, ctx) {
     ['Pro apps with tight Windows ties', 'Adobe Creative Cloud, MS Office desktop, some CAD/ERP', 'Use the web versions, a Linux alternative, or a Windows virtual machine.', 'Usually not'],
   ];
   main.innerHTML = page('Windows apps', 'No OS except Windows runs every Windows app. YUKI covers most of them, and is honest about the rest.') + `
-    <div class="list">${rows.map(([k, eg, how, st]) => `<div class="item" style="align-items:flex-start;gap:12px"><span style="flex:1"><b>${esc(k)}</b><br><span class="faint small">${esc(eg)}</span><br><span class="small">${esc(how)}</span></span><span class="chip">${esc(st)}</span></div>`).join('')}</div>
+    <div class="list">${rows.map(([k, eg, how, st]) => `<div class="item" style="align-items:flex-start;gap:12px"><span style="flex:1"><b>${esc(k)}</b><br><span class="faint small">${esc(eg)}</span><br><span class="small">${esc(how)}</span></span><span class="ychip">${esc(st)}</span></div>`).join('')}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="waCopy">${ic('copy')}Copy setup command</button><button class="btn" id="waSoft">${ic('bag')}Open YUKI Store</button></div>
     <p class="faint small" style="margin-top:10px">In YUKI OS, “Copy setup command” gives <code class="mono">yuki-windows-apps</code> — it sets up Bottles, Steam, Heroic or a Windows VM, each only if you tick it. This browser lab can’t run .exe files.</p>`;
   $('#waCopy', main).onclick = () => navigator.clipboard?.writeText('yuki-windows-apps').then(() => ctx.toast('Copied — run it in YUKI OS', { icon: 'copy' }), () => ctx.toast('Copy blocked by the browser', { icon: 'info' }));

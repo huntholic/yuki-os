@@ -208,6 +208,7 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
   bus.on('notify:change', renderBell);
   store.subscribe(p => { if (p === '*' || p === 'pinned') renderApps(); if (p === '*' || p.startsWith('notifications')) { renderSys(); renderBell(); } if (p === '*' || p.startsWith('flow')) renderSpaceBtn(); if (p.startsWith('quick') || p.startsWith('appearance')) qp.refresh(); });
   device.subscribe(() => { renderSys(); qp.refresh(); });
+  store.subscribe(p => { if (p === '*' || p === 'prefs') setTimeout(renderClock, 0); });   // a new clock format shows at once, not on the next tick
   renderClock(); setInterval(renderClock, 1000);
   all();
   return { render: all, qp, spacePop };

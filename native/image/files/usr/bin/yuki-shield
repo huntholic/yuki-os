@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# yuki-shield — YUKI Shield on the real system. UNVERIFIED on hardware.
+# ClamAV for virus signatures, plus a status of the protections YUKI keeps on: firewall, SELinux, signed image updates.
+set -euo pipefail
+QDIR="${XDG_DATA_HOME:-$HOME/.local/share}/yuki/quarantine"; mkdir -p "$QDIR"; chmod 700 "$QDIR"
+case "${1:-status}" in
+  status)
+    printf 'Firewall:   %s\n' "$(systemctl is-active firewalld 2>/dev/null || echo unknown)"
+    printf 'SELinux:    %s\n' "$(getenforce 2>/dev/null || echo unknown)"
+    printf 'Signatures: %s\n' "$(sigtool --info /var/lib/clamav/daily.cvd 2>/dev/null | awk -F': ' '/Build time/{print $2}' || echo 'not downloaded yet')"
+    printf 'System:     %s\n' "$(bootc status --format=humanreadable 2>/dev/null | awk '/Booted/{print; exit}' || echo unknown)" ;;
+  scan)
+    target="${2:-$HOME}"
+    # --move only ever moves into YUKI's quarantine folder; nothing is deleted.
+    clamscan --recursive --infected --move="$QDIR" --exclude-dir="^$QDIR" "$target" || true
+    echo "Quarantine: $QDIR" ;;
+  restore)
+    f="${2:?file in quarantine}"; to="${3:-$HOME/Downloads}"
+    read -r -p "Restore “$(basename "$f")” to $to? It was flagged as dangerous. [y/N] " a; [[ $a == [yY] ]] || exit 1
+    mv -n -- "$QDIR/$(basename "$f")" "$to/" ;;
+  *) echo "yuki-shield status | scan [folder] | restore FILE [to-folder]" ;;
+esac

@@ -51,7 +51,7 @@ export function machinesApp(ctx) {
       }
       function start(osId) {
         const os = OSES.find(o => o.id === osId);
-        if (os.blocked) { ctx.toast(os.blocked, { icon: 'info', timeout: 9000 }); return; }
+        if (os.blocked) { ctx.toast(os.blocked, { icon: 'info', ms: 9000 }); return; }
         form = { id: null, name: os.id === 'other' ? 'My machine' : os.name, os: os.id, ram: Math.min(Math.max(os.ram, 4), hostGB - 2) || os.ram, cpu: Math.max(os.cpu, 2), disk: os.disk, iso: '', share: '' };
         draw();
       }

@@ -54,9 +54,9 @@ export function storeApp(ctx) {
         return `<button class="scard" data-app="${a.id}" aria-label="${esc(a.name)} — ${esc(a.desc)}">${tile(a, 48)}<span class="sm"><b>${esc(a.name)}</b><span>${esc(a.cat)} · ${esc(a.dev)}</span></span>${badges(a)}</button>`;
       }
       function badges(a) {
-        if (isWeb(a)) return `<span class="chip on">${ic('check')}Added</span>`;
-        if (queued(a)) return `<span class="chip on">${ic('check')}On your list</span>`;
-        return `<span class="chip">${a.web && a.fp ? 'Web + desktop' : a.web ? 'Web' : 'Desktop'}</span>`;
+        if (isWeb(a)) return `<span class="ychip on">${ic('check')}Added</span>`;
+        if (queued(a)) return `<span class="ychip on">${ic('check')}On your list</span>`;
+        return `<span class="ychip">${a.web && a.fp ? 'Web + desktop' : a.web ? 'Web' : 'Desktop'}</span>`;
       }
       function getButtons(a, big = false) {
         const s = big ? '' : ' sm', out = [];

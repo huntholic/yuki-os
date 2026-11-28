@@ -32,6 +32,8 @@ export const PREFS = {
   'a11y.rate': [1, { min: 0.5, max: 2 }],
   // security & wellbeing
   'security.autolock': [0, { min: 0, max: 120 }],
+  'shield.live': [true],
+  'backup.last': [0, { min: 0, max: 9e12 }],
   'wellbeing.screenTime': [false],
   'wellbeing.breaks': [false],
   'wellbeing.breakEvery': [20, { min: 10, max: 120 }],
@@ -75,7 +77,7 @@ export function sanitizePrefs(p) {
 const LIST_CAP = 200;
 const cleanObj = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => /^[a-zA-Z0-9_]{1,24}$/.test(k) && ['string', 'number', 'boolean'].includes(typeof v))
   .map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, 400) : v]));
-export const LISTS = ['habits', 'alarms', 'clocks', 'starred', 'labels', 'pinnedNotes', 'calcHistory', 'focusLog', 'shelf', 'snippets', 'storeQueue', 'machines'];
+export const LISTS = ['habits', 'alarms', 'clocks', 'starred', 'labels', 'pinnedNotes', 'calcHistory', 'focusLog', 'shelf', 'snippets', 'storeQueue', 'machines', 'quarantine', 'shieldAllow'];
 export function sanitizeLists(l) {
   const src = l && typeof l === 'object' && !Array.isArray(l) ? l : {};
   const out = Object.fromEntries(LISTS.map(k => [k, (Array.isArray(src[k]) ? src[k] : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0, LIST_CAP).map(cleanObj)]));

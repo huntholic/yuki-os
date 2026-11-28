@@ -44,6 +44,10 @@ import { createSignature } from './shell/signature.js';
 import { createLive } from './shell/live.js';
 import { storeApp } from './apps/store.js';
 import { machinesApp } from './apps/machines.js';
+import { writeApp } from './apps/write.js';
+import { sheetsApp } from './apps/sheets.js';
+import { slidesApp } from './apps/slides.js';
+import { shieldApp, startLive } from './apps/shield.js';
 import { search as storeSearch } from './core/catalog.js';
 import { coerce } from './core/prefs.js';
 import * as ANS from './core/answers.js';
@@ -81,7 +85,7 @@ ctx.setList = (k, v) => store.set('lists', { ...store.get('lists'), [k]: v });
 const apps = {
   files: filesApp(ctx), notes: notesApp(ctx), calendar: calendarApp(ctx), tasks: tasksApp(ctx), terminal: terminalApp(ctx),
   brief: briefApp(ctx), assist: assistApp(ctx), monitor: monitorApp(ctx), media: mediaApp(ctx), clipboard: clipboardApp(ctx),
-  screenshot: screenshotApp(ctx), library: libraryApp(ctx), web: webApp(ctx), software: storeApp(ctx), machines: machinesApp(ctx),
+  screenshot: screenshotApp(ctx), library: libraryApp(ctx), web: webApp(ctx), software: storeApp(ctx), machines: machinesApp(ctx), write: writeApp(ctx), sheets: sheetsApp(ctx), slides: slidesApp(ctx), shield: shieldApp(ctx),
   care: careApp(ctx), calculator: calculatorApp(ctx), clock: clockApp(ctx), focus: focusApp(ctx), editor: editorApp(ctx), photos: photosApp(ctx),
   recorder: recorderApp(ctx), camera: cameraApp(ctx), viewer: viewerApp(ctx), settings: settingsApp(ctx), welcome: welcomeApp(ctx), about: aboutApp(ctx),
 };
@@ -93,6 +97,9 @@ Object.assign(ctx, { flow, notifications, wm });
 /** Open any file with the right app. */
 ctx.openFile = path => {
   const t = typeOf(path), P = store.get('prefs');
+  if (['docx', 'doc', 'odt', 'rtf'].includes(extOf(path))) return extOf(path) === 'docx' ? wm.open('write', path) : toast('Write opens .docx — save it as .docx first.', { icon: 'info' });
+  if (['xlsx', 'csv', 'tsv'].includes(extOf(path))) return wm.open('sheets', path);
+  if (extOf(path) === 'yslides') return wm.open('slides', path);
   if (t === 'image') return wm.open(P['defaults.image'], path);
   if (['md', 'txt'].includes(extOf(path))) return wm.open(P['defaults.text'], path);
   if (['audio', 'video'].includes(t)) return wm.open('media', path);
@@ -434,6 +441,7 @@ power = createPower(ctx);
 sig = createSignature(ctx);
 Object.assign(ctx, { addToShelf: sig.addToShelf, panelMode: sig.panelMode, zenMode: sig.zenMode, toggleShelf: sig.toggleShelf });
 live = createLive(ctx);
+startLive(ctx);
 Object.assign(ctx, { scratch: live.scratch, undoLast: live.undoLast });
 Object.assign(ctx, { say: power.say, sound: power.sound, focus: power.focus, longTasks: power.longTasks, boost: power.boost, perfHud: power.perfHud, captureScreen: () => captureScreen(ctx) });
 

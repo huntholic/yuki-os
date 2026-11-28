@@ -41,6 +41,9 @@ RUN rpm -q kdialog || (dnf -y install kdialog && dnf clean all)
 RUN dnf -y install qemu-kvm libvirt-daemon-kvm libvirt-client virt-install virt-viewer edk2-ovmf swtpm swtpm-tools osinfo-db-tools virtiofsd \
       && dnf clean all
 
+# YUKI Shield: ClamAV signatures, refreshed by freshclam (only downloads signatures; sends nothing about you)
+RUN dnf -y install clamav clamav-update && dnf clean all && systemctl enable clamav-freshclam.service
+
 # Security baseline: keep SELinux enforcing and firewalld on (do not weaken for convenience)
 RUN systemctl enable firewalld.service && \
     sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
