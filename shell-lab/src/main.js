@@ -450,4 +450,4 @@ lockUI.lock();
 runBoot($('#boot'), { reduced: resolved.motion === 'reduced' }).then(() => $('#lkGo')?.focus());
 
 // Read-only handle for automated UI tests.
-window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, power, ctx, version: '0.7.0' });
+window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, power, ctx, version: '1.0.0' });

@@ -45,7 +45,7 @@ export function storeApp(ctx) {
           <div class="list">${CATS.map(([c, i]) => `<button class="item" data-cat="${c}">${ic(i)}${c}</button>`).join('')}</div>
         </nav>
         <div class="main" style="display:flex;flex-direction:column;min-height:0">
-          <div class="stbar"><span class="stsearch">${ic('search')}<input class="field" id="sq" type="search" placeholder="Search ${APPS.length}+ apps, games and tools" aria-label="Search the store"></span></div>
+          <div class="stbar"><span class="stsearch">${ic('search')}<input class="field" id="sq" type="search" placeholder="Search ${new Set(APPS.map(a => a.id)).size} apps, games and tools" aria-label="Search the store"></span></div>
           <div class="stbody" id="sb" tabindex="-1"></div>
         </div></div>`;
       const sb = $('#sb', body);

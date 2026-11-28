@@ -51,7 +51,7 @@ No install, no build, no dependencies, no network calls.
 - **Yuki Assist** — open apps, add events and notes, start timers, switch spaces. Asks before every new kind of action, logs everything, refuses to delete. (No language model in this build — it says so.)
 - **Workflows** — "Focus session", "Start work", "Wind down", or build your own.
 
-**New in 0.7 — YUKI Office** (Write saves real .docx, Sheets real .xlsx with formulas, Slides with presenter view) · **YUKI Shield** (scan, live protection, quarantine) · **YUKI Store** (93 apps) · **YUKI Machines** (run Windows/Linux in a window) · Windows .exe via Bottles.
+**YUKI OS 1.0 — YUKI Office** (Write saves real .docx, Sheets real .xlsx with formulas, Slides with presenter view) · **YUKI Shield** (scan, live protection, quarantine) · **YUKI Store** (210 apps) · **YUKI Machines** (run Windows/Linux in a window) · Windows .exe via Bottles.
 
 **Also only on YUKI:** Ensō Clock wallpaper that fills with your day · **Yuki Pill** live activities · **Panel Mode** (windows become a manga page) · **Zen** · **Shelf** · **Scratchpad** · Ctrl Z **Undo** for files · text **snippets** · ink theme change · lock-screen glance.
 
