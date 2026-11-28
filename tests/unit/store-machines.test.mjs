@@ -11,7 +11,7 @@ test('store: every app has a real source and a known category', () => {
     if (a.fp) assert.match(a.fp, /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$/, a.name);
     if (a.web) assert.equal(new URL(a.web).protocol, 'https:', a.name);
   }
-  assert.ok(new Set(APPS.map(a => a.id)).size >= 200);
+  assert.ok(new Set(APPS.map(a => a.id)).size >= 500);
   for (const id of FEATURED) assert.ok(byId(id), id);
 });
 test('store: search ranks name matches first and never shows an app twice', () => {
