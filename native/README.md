@@ -11,6 +11,7 @@
 | Window policy | `kwin/yuki-tiling/` | KWin script: snap with gutters, spaces ↔ virtual desktops | No |
 | Shell | `shell/` | Plasma shell package (QML) using generated `Theme.qml` | No |
 | Services | `services/` | `yuki-indexd` (Memory Lane index), hardened systemd units | No |
+| Care | `tools/yuki-care` | Native clean-up (Flatpak, journal, caches, Trash, deployments); dry run by default | No |
 | Policy | `polkit/` | Only admins may change system-wide YUKI settings | No |
 
 ## Why this stack

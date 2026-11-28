@@ -8,6 +8,7 @@ import { MIME, extOf } from '../core/vfs.js';
 import { SOURCES, testPing } from '../shell/notifications.js';
 import { WIDGET_TYPES } from '../shell/widgets.js';
 import { SCOPES } from '../core/intents.js';
+import { MORE_PAGES, renderMore, prefRows, a11yMoreRows } from './settings-more.js';
 import { STEP_TYPES, validate as validateWf, describe as describeStep } from '../core/workflows.js';
 
 const ACCENTS = [['mono', 'Mono', '#ffffff'], ['silver', 'Silver', '#d8d8d8'], ['red', 'Red', '#e5484d'], ['blue', 'Blue', '#3e8bff'], ['green', 'Green', '#3fa26b'], ['amber', 'Amber', '#f0a020']];
@@ -20,9 +21,9 @@ export const PLANNED = [
   ['mouse', 'Mouse', 'mouse', 'Pointer speed, acceleration, primary button.', 'libinput via KWin'],
   ['touchpad', 'Touchpad', 'touchpad', 'Tap to click, natural scrolling, gestures.', 'libinput via KWin'],
   ['power', 'Power & battery', 'power', 'Power mode, battery health, sleep, lid behaviour.', 'UPower, power-profiles-daemon, logind'],
-  ['security', 'Security', 'shield', 'Screen lock, disk encryption status, firewall, Secure Boot status.', 'polkit, firewalld, systemd-cryptenroll'],
+  ['security-sys', 'Disk & firewall', 'shield', 'Disk encryption status, firewall, Secure Boot status.', 'polkit, firewalld, systemd-cryptenroll'],
   ['accounts', 'Accounts', 'user', 'Users, sign-in options, online accounts (optional).', 'AccountsService'],
-  ['applications', 'Applications', 'grid', 'Installed apps, permissions, default apps, startup apps.', 'Flatpak + portals'],
+  ['applications', 'App permissions', 'grid', 'Installed Flatpak apps and their permissions.', 'Flatpak + portals'],
   ['updates', 'Updates', 'download', 'Update channel (stable, beta, dev), release notes, rollback.', 'bootc / rpm-ostree'],
   ['recovery', 'Recovery', 'lifebuoy', 'Roll back to the previous system, reset settings, recovery environment.', 'bootc rollback, systemd-boot'],
   ['developer', 'Developer options', 'code', 'Containers (toolbox), SSH, debug logging, design-token inspector.', 'toolbox / distrobox, journald'],
@@ -38,6 +39,7 @@ const PAGES = [
   ['assist', 'Yuki Assist', 'assist', 'ai assistant permissions log privacy'],
   ['keyboard', 'Keyboard', 'keyboard', 'shortcuts keys'],
   ['privacy', 'Privacy', 'shield', 'data stored reset delete'],
+  ...MORE_PAGES,
 ];
 export const SETTINGS_INDEX = [...PAGES.map(([id, t, icon, k]) => ({ id, title: t, icon, keywords: k, real: true })), ...PLANNED.map(([id, t, icon, d]) => ({ id, title: t, icon, keywords: d, real: false }))];
 
@@ -49,7 +51,7 @@ export function settingsApp(ctx) {
       body.innerHTML = `<div class="split">
         <nav class="side list" aria-label="Settings sections">
           ${PAGES.map(([id, t, icon]) => `<button class="item" data-p="${id}">${ic(icon)}<span>${t}</span></button>`).join('')}
-          <div class="label">Coming in Stage 3</div>
+          <div class="label">Needs the native build</div>
           ${PLANNED.map(([id, t, icon]) => `<button class="item" data-p="${id}">${ic(icon)}<span>${t}</span></button>`).join('')}
         </nav>
         <div class="main" tabindex="-1" aria-live="polite"></div></div>`;
@@ -68,7 +70,8 @@ export function settingsApp(ctx) {
         page = p;
         $$('[data-p]', nav).forEach(b => b.setAttribute('aria-current', b.dataset.p === p ? 'page' : 'false'));
         const real = { appearance, accessibility, keyboard, privacy, notifications, spaces, widgets, workflows, assist }[p];
-        if (real) real(); else planned(p);
+        if (real) real(); else if (!renderMore(p, main, ctx)) planned(p);
+        if (p === 'accessibility') prefRows(main, ctx, a11yMoreRows);
         if (focusMain) main.focus({ preventScroll: true });
         main.scrollTop = 0;
       }

@@ -12,7 +12,8 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
   const wins = new Map();
   let z = 10, seq = 0, opened = 0, current = 'work';
   const viewport = () => ({ w: innerWidth, h: innerHeight });
-  const area = () => G.workArea(viewport());
+  // work area follows the taskbar: bottom (default), top, or auto-hidden (full height)
+  const area = () => { const d = document.documentElement.dataset, hide = d.tbhide === 'true', top = d.tbpos === 'top'; return G.workArea(viewport(), { top: hide ? 10 : top ? 84 : 10, bottom: hide ? 10 : top ? 10 : 84, side: 8 }); };
   const compact = () => G.isCompact(area());
   const reduced = () => document.documentElement.dataset.motion === 'reduced';
 
@@ -57,7 +58,7 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
     if (!w) return;
     if (w.min) { w.min = false; w.el.classList.remove('min'); }
     w.z = ++z;
-    w.el.style.zIndex = String(w.z);
+    w.el.style.zIndex = String(w.ontop ? w.z + 4000 : w.z);
     for (const o of wins.values()) o.el.classList.toggle('front', o === w);
     if (moveFocus && !w.el.contains(document.activeElement)) {
       const first = w.body.querySelector('[autofocus],button,input,select,textarea,[tabindex="0"]');
@@ -254,6 +255,7 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
       { label: 'Top-right quarter', run: () => setMode(w, 'tr'), disabled: compact() },
       { label: 'Bottom-left quarter', run: () => setMode(w, 'bl'), disabled: compact() },
       { label: 'Bottom-right quarter', run: () => setMode(w, 'br'), disabled: compact() },
+      { label: w.ontop ? 'Stop keeping on top' : 'Keep on top', icon: 'pin', run: () => setOnTop(w, !w.ontop) },
       '-',
       ...getSpaces().filter(s => s.id !== w.space).map((s, i) => ({ label: 'Move to ' + s.name, icon: 'layers', run: () => moveToSpace(w, s.id) })),
       '-',
@@ -261,6 +263,12 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
     ], x, y, { label: name + ' window menu' });
   }
 
+  function setOnTop(w, on) {
+    w.ontop = !!on; w.el.classList.toggle('ontop', w.ontop); w.el.style.zIndex = String(w.ontop ? w.z + 4000 : w.z);
+    announce(on ? apps[w.app].name + ' stays on top' : apps[w.app].name + ' no longer on top');
+  }
+  /** Put a window at an exact rect (used by Tile all and Panel layouts). */
+  function place(w, r) { if (!w || compact()) return; w.mode = null; w.rect = G.keepOnScreen(G.fitSize(r, area()), area()); apply(w, true); saveGeometry(w); }
   function setSpace(id) {
     current = id;
     for (const w of wins.values()) { w.el.hidden = w.space !== id; w.el.classList.remove('front'); }
@@ -294,7 +302,7 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 60); });
 
   return {
-    open, close, minimize, focus, setMode, toggleMax, cycle, relayout, windowMenu, setSpace, moveToSpace, snapshot,
+    open, close, minimize, focus, setMode, setOnTop, place, area, compact: () => compact(), toggleMax, cycle, relayout, windowMenu, setSpace, moveToSpace, snapshot,
     front, byApp, list: () => [...wins.values()], visible, space: () => current,
     snapFront(dir) {
       const w = front(); if (!w || compact()) return false;

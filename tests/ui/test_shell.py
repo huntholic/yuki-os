@@ -350,6 +350,7 @@ async def main():
         await pg.keyboard.press('Escape')
 
         # --- Widgets ---
+        await pg.evaluate("__yuki.wm.visible().forEach(w => __yuki.wm.minimize(w))")  # widgets live under windows by design
         await pg.fill('#widgets .wd.tasks input[name=t]', 'Write the Stage 3 plan'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
         check('task added from the widget is saved to the space', await pg.evaluate("__yuki.flow.current().tasks[0]?.text") == 'Write the Stage 3 plan')
         await pg.click('#widgets .wd.tasks input[type=checkbox]')
@@ -572,6 +573,192 @@ async def main():
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
         await ctx.close()
         stage2_errors += e9
+
+        # ================= 0.6: 100 features — Care, new apps, desktop power, Files/Notes, Command, security =================
+        ctx, pg, e10 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 4, 'firstRun': False})})
+        await pg.evaluate("(async () => { const r = await navigator.storage.getDirectory(); for await (const [n] of r.entries()) await r.removeEntry(n, {recursive:true}); localStorage.setItem('yuki.shell-lab', JSON.stringify({version:4, firstRun:false})); })()")
+        await pg.reload(); await pg.wait_for_function("window.__yuki !== undefined"); await pg.wait_for_timeout(400)
+        await unlock(pg)
+        check('0.6: store migrates to schema v5 with typed prefs', await pg.evaluate("__yuki.store.get('version') === 5 && __yuki.store.get('prefs')['taskbar.position'] === 'bottom'"))
+        for app in ['care','calculator','clock','focus','editor','photos','recorder','camera']:
+            await pg.evaluate(f"__yuki.wm.open('{app}')"); await pg.wait_for_timeout(900 if app == 'care' else 450)
+            bad = await unnamed_controls(pg)
+            check(f'{app}: opens and every control is named', (await pg.evaluate(FRONT))['app'] == app and not bad, bad[:2])
+            await pg.evaluate("__yuki.wm.close(__yuki.wm.front())"); await pg.wait_for_timeout(120)
+
+        # Yuki Care: duplicates found by content, Optimise moves copies to Trash, benchmarks, Boost, FPS overlay
+        await pg.evaluate("(async () => { const v = __yuki.vfs; await v.write('/Documents/dup-a.txt', 'same content here', {overwrite:true}); await v.write('/Pictures/dup-b.txt', 'same content here', {overwrite:true}); })()")
+        await pg.evaluate("__yuki.wm.open('care')"); await pg.wait_for_selector('.score', timeout=8000)
+        check('Care shows a health score and finds the duplicate by content', 'dup-a.txt' in (await pg.text_content('#care')) or 'dup-b.txt' in (await pg.text_content('#care')))
+        await pg.click('#cOpt'); await pg.wait_for_timeout(300)
+        check('Optimise shows a plan before doing anything', await pg.is_visible('.careplan'))
+        await pg.click('#dOk'); await pg.wait_for_timeout(1500)
+        check('Optimise moved the duplicate copy to Trash (undoable)', await pg.evaluate("(async () => { const t = await __yuki.vfs.trashList(); const a = await __yuki.vfs.exists('/Documents/dup-a.txt'), b = await __yuki.vfs.exists('/Pictures/dup-b.txt'); return (a !== b) && t.some(x => x.name.startsWith('dup-')); })()"))
+        await pg.click('#cBench'); await pg.wait_for_function("document.querySelector('#cBenchOut')?.textContent.includes('Storage ')", timeout=20000)
+        out = await pg.text_content('#cBenchOut')
+        check('Benchmarks measure graphics, processor and storage', 'strokes/s' in out and 'MB/s' in out, out)
+        await pg.screenshot(path=f'{SHOTS}/30-care.png')
+        before = await pg.evaluate("[__yuki.store.get('prefs')['ui.performance'], __yuki.store.get('notifications.silent')]")
+        await pg.click('#cBoost'); await pg.wait_for_timeout(300)
+        check('Boost turns on Performance mode and Silent', await pg.evaluate("__yuki.store.get('prefs')['ui.performance'] && __yuki.store.get('notifications.silent') && document.documentElement.dataset.perf === 'true'"))
+        await pg.keyboard.press('Alt+b'); await pg.wait_for_timeout(300)
+        check('Boost off puts everything back exactly as before', await pg.evaluate("[__yuki.store.get('prefs')['ui.performance'], __yuki.store.get('notifications.silent')]") == before)
+        await pg.keyboard.press('Control+Shift+f'); await pg.wait_for_timeout(400)
+        check('Ctrl Shift F shows the live FPS overlay', await pg.is_visible('#perfhud') and 'fps' in (await pg.text_content('#perfhud')))
+        await pg.keyboard.press('Control+Shift+f'); await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Calculator, converter, history
+        await pg.evaluate("__yuki.wm.open('calculator')"); await pg.wait_for_timeout(300)
+        await pg.fill('#kExpr', '2+3*4'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
+        check('Calculator: 2+3*4 = 14 and goes to history', await pg.input_value('#kExpr') == '14' and await pg.evaluate("__yuki.store.get('lists').calcHistory[0]?.r") == '14')
+        await pg.click('[data-m=conv]'); await pg.fill('#cvA', '10'); await pg.select_option('#cvF', 'km'); await pg.select_option('#cvT', 'mi'); await pg.wait_for_timeout(100)
+        check('Calculator converts 10 km to miles', (await pg.text_content('#cvB')).startswith('6.21'))
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Clock: world clock, alarm, stopwatch
+        await pg.evaluate("__yuki.wm.open('clock')"); await pg.wait_for_timeout(300)
+        await pg.select_option('#wcAdd', label='Tokyo'); await pg.wait_for_timeout(200)
+        check('Clock adds a world city', 'Tokyo' in (await pg.text_content('#wc')))
+        await pg.click('[data-t=alarm]'); await pg.fill('#aForm [name=t]', '06:30'); await pg.click('#aForm .btn'); await pg.wait_for_timeout(150)
+        check('Clock adds an alarm', await pg.evaluate("__yuki.store.get('lists').alarms.some(a => a.t === '06:30' && a.on)"))
+        await pg.click('[data-t=sw]'); await pg.click('#swGo'); await pg.wait_for_timeout(700); await pg.click('#swGo')
+        check('Stopwatch runs', (await pg.text_content('#swT')) != '00:00.00')
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Focus: Silent while focusing, restored after
+        await pg.evaluate("__yuki.wm.open('focus')"); await pg.wait_for_timeout(300); await pg.click('#fGo'); await pg.wait_for_timeout(300)
+        check('Focus starts a round and turns on Silent', await pg.evaluate("__yuki.ctx.focus.state().running && __yuki.store.get('notifications.silent')"))
+        await pg.click('#fStop'); await pg.wait_for_timeout(200)
+        check('Stopping Focus restores Silent as it was', await pg.evaluate("!__yuki.ctx.focus.state().running && !__yuki.store.get('notifications.silent')"))
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Text Editor: write, save as, find & replace
+        await pg.evaluate("__yuki.wm.open('editor')"); await pg.wait_for_timeout(300)
+        await pg.fill('#eT', 'ink ink paper'); await pg.keyboard.press('Control+s'); await pg.wait_for_timeout(200)
+        await pg.fill('#dIn', 'draft.txt'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+        check('Text Editor saves a real file', await pg.evaluate("__yuki.vfs.readText('/Documents/draft.txt')") == 'ink ink paper')
+        await pg.keyboard.press('Control+f'); await pg.fill('#eQ', 'ink'); await pg.fill('#eR', 'brush'); await pg.wait_for_timeout(100)
+        check('Find counts matches', (await pg.text_content('#eCount')) == '2 found')
+        await pg.click('#eAll'); await pg.wait_for_timeout(100)
+        check('Replace all works', await pg.input_value('#eT') == 'brush brush paper')
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())"); await pg.wait_for_timeout(200)
+        if await pg.is_visible('#dOk'): await pg.click('#dOk')
+
+        # Photos: edit with the Ink look and save a copy
+        await pg.evaluate("__yuki.wm.open('photos')"); await pg.wait_for_selector('.pcell', timeout=5000)
+        await pg.click('.pcell'); await pg.wait_for_selector('#pEdit'); await pg.click('#pEdit'); await pg.wait_for_selector('#eCv')
+        await pg.click('[data-g=mode] [data-v=ink]'); await pg.click('[data-a=rr]'); await pg.wait_for_timeout(300)
+        await pg.click('#eSave'); await pg.wait_for_timeout(1200)
+        check('Photos saves an edited copy (original untouched)', await pg.evaluate("(async () => (await __yuki.vfs.walk('/')).some(f => f.name.includes('(edited).png')))()"))
+        await pg.screenshot(path=f'{SHOTS}/31-photos.png')
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Desktop power: tile, overview, show desktop, keep on top
+        await pg.evaluate("__yuki.wm.open('notes'); __yuki.wm.open('files'); __yuki.wm.open('calculator')"); await pg.wait_for_timeout(600)
+        await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(600)
+        check('Alt T tiles windows without overlap', await pg.evaluate("(() => { const r = __yuki.wm.visible().map(w => w.el.getBoundingClientRect()); for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; if (!(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)) return false; } return r.length === 3; })()"))
+        await pg.screenshot(path=f'{SHOTS}/32-tiled.png')
+        await pg.keyboard.press('Alt+o'); await pg.wait_for_timeout(300)
+        check('Alt O opens Overview with every window', await pg.is_visible('#overview') and await pg.evaluate("document.querySelectorAll('#overview [data-w]').length") == 3)
+        await pg.keyboard.type('notes'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+        check('Overview: type and Enter focuses that window', (await pg.evaluate(FRONT))['app'] == 'notes' and not await pg.is_visible('#overview'))
+        await pg.keyboard.press('Alt+d'); await pg.wait_for_timeout(300)
+        check('Alt D shows the desktop', await pg.evaluate("__yuki.wm.visible().every(w => w.min)"))
+        await pg.keyboard.press('Alt+d'); await pg.wait_for_timeout(300)
+        check('Alt D again brings windows back', await pg.evaluate("__yuki.wm.visible().every(w => !w.min)"))
+        await pg.evaluate("__yuki.wm.setOnTop(__yuki.wm.byApp('calculator'), true); __yuki.wm.focus(__yuki.wm.byApp('files'))"); await pg.wait_for_timeout(100)
+        check('Keep on top stays above the focused window', await pg.evaluate("+__yuki.wm.byApp('calculator').el.style.zIndex > +__yuki.wm.byApp('files').el.style.zIndex"))
+
+        # Emoji + clipboard history insert into the field you were typing in
+        await pg.evaluate("__yuki.wm.focus(__yuki.wm.byApp('notes'))"); await pg.wait_for_timeout(200)
+        await pg.click('#nText'); await pg.keyboard.press('End'); await pg.keyboard.press('Alt+.'); await pg.wait_for_timeout(200)
+        await pg.keyboard.type('fire'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)
+        check('Alt . inserts an emoji where you were typing', '🔥' in (await pg.input_value('#nText')))
+        await pg.evaluate("__yuki.ctx.copyText('pasted from history')"); await pg.wait_for_timeout(100)
+        await pg.click('#nText'); await pg.keyboard.press('Control+Shift+v'); await pg.wait_for_timeout(200); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)
+        check('Ctrl Shift V pastes from clipboard history', 'pasted from history' in (await pg.input_value('#nText')))
+        check('Notes shows a live word count', 'words' in (await pg.text_content('#nCount')))
+        await pg.click('#nPin'); await pg.wait_for_timeout(200)
+        check('Notes can pin a note', await pg.evaluate("__yuki.store.get('lists').pinnedNotes.length") == 1)
+        await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w))"); await pg.wait_for_timeout(300)
+
+        # Files: star, multi-select, bulk rename, Quick Look, properties
+        await pg.evaluate("(async () => { for (const n of ['a','b','c']) await __yuki.vfs.write('/Downloads/shot-' + n + '.txt', n, {overwrite:true}); })()")
+        await pg.evaluate("__yuki.wm.open('files','/Downloads')"); await pg.wait_for_timeout(500)
+        await pg.click('#fList tr:has-text("shot-a.txt")'); await pg.keyboard.press('Space'); await pg.wait_for_timeout(300)
+        check('Space opens Quick Look', await pg.is_visible('.quicklook'))
+        await pg.keyboard.press('Space'); await pg.wait_for_timeout(200)
+        check('Space closes Quick Look', not await pg.is_visible('.quicklook'))
+        await pg.click('#fList tr:has-text("shot-a.txt")'); await pg.click('#fList tr:has-text("shot-c.txt")', modifiers=['Shift']); await pg.wait_for_timeout(200)
+        check('Shift-click selects a range', '3 selected' in (await pg.text_content('#fStat')))
+        await pg.click('#mStar'); await pg.wait_for_timeout(200)
+        check('Bulk star works', await pg.evaluate("__yuki.store.get('lists').starred.length") == 3)
+        await pg.click('#mRen'); await pg.fill('#dIn', 'Scan ##'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700)
+        check('Bulk rename numbers the files', await pg.evaluate("(async () => (await __yuki.vfs.exists('/Downloads/Scan 01.txt')) && (await __yuki.vfs.exists('/Downloads/Scan 03.txt')))()"))
+        await pg.click('#fList tr:has-text("Scan 01.txt")'); await pg.keyboard.press('Alt+Enter'); await pg.wait_for_timeout(700)
+        check('Alt Enter shows Properties', 'Properties' in (await pg.text_content('#dialog')) and 'Downloads' in (await pg.text_content('#dialog')))
+        await pg.click('#dOk')
+        await pg.evaluate("__yuki.ctx.setList('starred', [{p:'/Downloads/Scan 01.txt'}])"); await pg.click('[data-place=starred]'); await pg.wait_for_timeout(400)
+        check('Starred place lists starred files', 'Scan 01.txt' in (await pg.text_content('#fList')))
+        await pg.screenshot(path=f'{SHOTS}/33-files-starred.png')
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Desktop icons + default apps
+        await pg.evaluate("__yuki.vfs.write('/Desktop/Todo.txt', 'hello', {overwrite:true})"); await pg.wait_for_timeout(500)
+        check('Files in the Desktop folder appear as desktop icons', await pg.is_visible('.dicon[aria-label="Todo.txt"]'))
+        await pg.dblclick('.dicon[aria-label="Todo.txt"]'); await pg.wait_for_timeout(400)
+        check('Double-click opens a .txt with the default app (Notes)', (await pg.evaluate(FRONT))['app'] == 'notes')
+        await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w))")
+
+        # Command answers + quick capture
+        async def cmd(q):
+            await pg.keyboard.press('Control+k'); await pg.fill('#cmdq', q); await pg.wait_for_timeout(200)
+            return await pg.text_content('#cmdres')
+        check('Command: colours', 'rgb(30, 144, 255)' in await cmd('#1e90ff')); await pg.keyboard.press('Escape')
+        check('Command: time in Tokyo', 'Tokyo:' in await cmd('time in tokyo')); await pg.keyboard.press('Escape')
+        check('Command: percent', '= 450' in await cmd('18% of 2500')); await pg.keyboard.press('Escape')
+        check('Command: days until', 'days until' in await cmd('days until 25 dec')); await pg.keyboard.press('Escape')
+        r = await cmd('password 16'); await pg.keyboard.press('Escape')
+        check('Command: strong password', 'Strong password · 16 characters' in r)
+        await cmd('note buy ink'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
+        check('Command “note …” saves to Notes › Inbox', 'buy ink' in await pg.evaluate("__yuki.vfs.readText('/Notes/Inbox.md')"))
+        await cmd('task call the printer'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+        check('Command “task …” adds a task to this space', await pg.evaluate("__yuki.flow.current().tasks.some(t => t.text === 'call the printer')"))
+
+        # Settings: taskbar on top moves the work area; 12-hour clock
+        await pg.evaluate("__yuki.ctx.setPrefs({'taskbar.position': 'top', 'clock.format': '12'})"); await pg.wait_for_timeout(300)
+        check('Taskbar can move to the top', await pg.evaluate("document.querySelector('#taskbar').getBoundingClientRect().top < 40"))
+        await pg.evaluate("__yuki.wm.open('notes')"); await pg.keyboard.press('Alt+ArrowUp'); await pg.wait_for_timeout(400)
+        check('Maximised windows leave room for a top taskbar', (await pg.evaluate(FRONT))['y'] >= 80)
+        clk = await pg.text_content('#tclock')
+        check('12-hour clock shows AM/PM', 'AM' in clk or 'PM' in clk, clk)
+        await pg.screenshot(path=f'{SHOTS}/34-taskbar-top.png')
+        await pg.evaluate("__yuki.ctx.setPrefs({'taskbar.position': 'bottom', 'clock.format': '24'}); __yuki.wm.list().forEach(w => __yuki.wm.close(w))")
+        await pg.evaluate("__yuki.wm.open('settings','desktop')"); await pg.wait_for_timeout(300)
+        bad = await unnamed_controls(pg); check('New Settings pages: every control is named', not bad, bad[:2])
+        await pg.click('[data-prefseg="window.corners"] [data-v=square]'); await pg.wait_for_timeout(150)
+        check('Square “manga panel” corners', await pg.evaluate("document.documentElement.dataset.corners") == 'square')
+        await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
+
+        # Security: PIN set through Settings, wrong PIN refused, right PIN unlocks; never stored in plain text
+        await pg.evaluate("__yuki.wm.open('settings','security')"); await pg.wait_for_timeout(300)
+        await pg.click('#pSet'); await pg.fill('#dIn', '2468'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200); await pg.fill('#dIn', '2468'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
+        check('PIN saved only as a hash', await pg.evaluate("(() => { const p = __yuki.store.get('pin'); return !!p && !JSON.stringify(localStorage).includes('2468'); })()"))
+        await pg.keyboard.press('Alt+l'); await pg.wait_for_timeout(500)
+        await pg.fill('#lkIn', '1111'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
+        check('Wrong PIN keeps the screen locked', await pg.evaluate("__yuki.lock.locked()") and 'Wrong PIN' in (await pg.text_content('#lkHint')))
+        await pg.screenshot(path=f'{SHOTS}/35-lock-pin.png')
+        await pg.fill('#lkIn', '2468'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
+        check('Right PIN unlocks', not await pg.evaluate("__yuki.lock.locked()"))
+        await pg.evaluate("__yuki.store.set('pin', null)")
+
+        # Backup downloads a real file
+        await pg.evaluate("__yuki.wm.open('settings','backup')"); await pg.wait_for_timeout(300)
+        async with pg.expect_download() as dl: await pg.click('#bkGo')
+        d = await dl.value
+        check('Backup downloads a .yuki file', d.suggested_filename.endswith('.yuki'))
+        await ctx.close()
+        stage2_errors += e10
 
         # 12 — phone viewport
         ctx, pg, e4 = await fresh(b, url, vp=(390, 844), storage={'yuki.shell-lab': json.dumps({'version': 1, 'firstRun': False})})

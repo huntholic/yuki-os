@@ -2,19 +2,22 @@
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
-import { basename, dirname, join, TYPE_LABEL, TEXT_TYPES, MIME, extOf, HOME_DIRS } from '../core/vfs.js';
+import { basename, dirname, join, TYPE_LABEL, TEXT_TYPES, MIME, extOf, HOME_DIRS, typeOf } from '../core/vfs.js';
 
 const ICON = { folder: 'folder', image: 'image', audio: 'music', video: 'film', text: 'fileText', code: 'code', pdf: 'file', doc: 'fileText', sheet: 'grid', slides: 'file', archive: 'archive', file: 'file' };
 export const fileIcon = t => ICON[t] ?? 'file';
 export const fmtSize = b => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : b < 1073741824 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1073741824).toFixed(2)} GB`);
 export const fmtDate = t => (!t ? '—' : new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: '2-digit', minute: '2-digit' }));
-const PLACES = [['recent', 'Recent', 'clock'], ['/', 'Home', 'home'], ...HOME_DIRS.map(d => ['/' + d, d, { Documents: 'fileText', Pictures: 'image', Music: 'music', Videos: 'film', Downloads: 'upload', Notes: 'note' }[d]]), ['trash', 'Trash', 'trash']];
+const PLACES = [['recent', 'Recent', 'clock'], ['starred', 'Starred', 'star'], ['/', 'Home', 'home'], ...HOME_DIRS.map(d => ['/' + d, d, { Desktop: 'grid', Documents: 'fileText', Pictures: 'image', Music: 'music', Videos: 'film', Downloads: 'upload', Notes: 'note' }[d]]), ['trash', 'Trash', 'trash']];
 
 export function filesApp(ctx) {
   return {
     name: 'Files', icon: 'folder', w: 980, h: 620,
     mount(body, { arg }) {
       const { vfs, index, store, menu, toast } = ctx;
+      const multi = new Set(); let anchor = -1;
+      const starred = () => new Set(ctx.lists('starred').map(x => x.p));
+      const labelOf = p => ctx.lists('labels').find(x => x.p === p)?.c;
       let tabs = [{ path: typeof arg === 'string' ? arg : '/Documents', q: '' }], ti = 0, sel = null, view = 'list', sortBy = 'name', sortDir = 1, filter = 'all', lastRows = [], urls = [];
       const tab = () => tabs[ti];
       body.innerHTML = `<div class="split files">
@@ -49,7 +52,7 @@ export function filesApp(ctx) {
         $$('[data-close]', body).forEach(b => (b.onclick = () => { tabs.splice(+b.dataset.close, 1); ti = Math.min(ti, tabs.length - 1); load(); }));
         $('#fTabNew', body).onclick = () => { tabs.push({ path: tab().path, q: '' }); ti = tabs.length - 1; load(); };
       }
-      function go(path) { hist.push({ ...tab() }); tab().path = path; tab().q = ''; $('#fq', body).value = ''; sel = null; load(); }
+      function go(path) { multi.clear(); hist.push({ ...tab() }); tab().path = path; tab().q = ''; $('#fq', body).value = ''; sel = null; load(); }
 
       // ---------- data ----------
       async function rows() {
@@ -57,6 +60,7 @@ export function filesApp(ctx) {
         if (t.q) return index.search(t.q).results.map(e => ({ ...e }));
         if (t.path === 'recent') { await index.ready(); return index.recent(40); }
         if (t.path === 'trash') return vfs.trashList();
+        if (t.path === 'starred') { const out = []; for (const p of starred()) { const st = await vfs.stat(p); if (st) out.push({ ...st, name: basename(p), path: p, type: typeOf(basename(p), st.kind === 'dir') }); } return out; }
         return vfs.list(t.path);
       }
       const sorters = { name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }), modified: (a, b) => a.modified - b.modified, size: (a, b) => a.size - b.size, type: (a, b) => a.type.localeCompare(b.type) };
@@ -78,7 +82,7 @@ export function filesApp(ctx) {
       }
       function crumbs() {
         const t = tab(), c = $('.crumbs', body);
-        if (t.q || t.path === 'recent' || t.path === 'trash') { c.innerHTML = `<span class="faint">${t.q ? 'Memory Lane' : t.path === 'recent' ? 'Recent files' : 'Trash — restore or delete forever'}</span>`; return; }
+        if (t.q || t.path === 'recent' || t.path === 'trash' || t.path === 'starred') { c.innerHTML = `<span class="faint">${t.q ? 'Memory Lane' : t.path === 'recent' ? 'Recent files' : t.path === 'starred' ? 'Starred — your favourite files and folders' : 'Trash — restore or delete forever'}</span>`; return; }
         const parts = t.path.split('/').filter(Boolean);
         c.innerHTML = `<button class="crumb" data-go="/">Home</button>` + parts.map((p, i) => `<span class="faint">/</span><button class="crumb" data-go="/${parts.slice(0, i + 1).join('/')}">${esc(p)}</button>`).join('');
         $$('[data-go]', c).forEach(b => (b.onclick = () => go(b.dataset.go)));
@@ -114,9 +118,16 @@ export function filesApp(ctx) {
         listEl.className = 'flist ' + view;
         listEl.innerHTML = view === 'list'
           ? `<table class="t" role="grid" aria-label="Files"><thead><tr>${head('name')}${head('modified')}${head('size')}${head('type')}${trash ? '<th scope="col">From</th><th></th>' : ''}${t.q ? '<th scope="col">Folder</th>' : ''}</tr></thead><tbody>
-            ${lastRows.map((f, i) => `<tr data-i="${i}" draggable="${!trash}" aria-selected="${sel === f.path}" tabindex="-1"><td>${ic(fileIcon(f.type))} ${esc(f.name)}</td><td class="mono faint">${fmtDate(trash ? f.deleted : f.modified)}</td><td class="mono faint">${f.kind === 'dir' ? '—' : fmtSize(f.size)}</td><td class="faint">${TYPE_LABEL[f.type] ?? 'File'}</td>${trash ? `<td class="faint">${esc(dirname(f.from))}</td><td><button class="btn sm" data-restore="${esc(f.name)}">Restore</button></td>` : ''}${t.q ? `<td class="faint">${esc(dirname(f.path))}</td>` : ''}</tr>`).join('')}</tbody></table>`
-          : `<div class="fgrid">${lastRows.map((f, i) => `<button class="fcell" data-i="${i}" draggable="${!trash}" aria-selected="${sel === f.path}">${f.type === 'image' ? `<span class="thumb" data-thumb="${esc(f.path)}"></span>` : `<span class="big">${ic(fileIcon(f.type))}</span>`}<span class="nm">${esc(f.name)}</span></button>`).join('')}</div>`;
+            ${lastRows.map((f, i) => `<tr data-i="${i}" draggable="${!trash}" aria-selected="${sel === f.path || multi.has(f.path)}" tabindex="-1"><td>${ic(fileIcon(f.type))} ${labelOf(f.path) ? `<i class="flabel ${labelOf(f.path)}" aria-label="${labelOf(f.path)} label"></i>` : ''}${esc(f.name)}${starred().has(f.path) ? ` <span class="fstar" aria-label="starred">${ic('star')}</span>` : ''}</td><td class="mono faint">${fmtDate(trash ? f.deleted : f.modified)}</td><td class="mono faint">${f.kind === 'dir' ? '—' : fmtSize(f.size)}</td><td class="faint">${TYPE_LABEL[f.type] ?? 'File'}</td>${trash ? `<td class="faint">${esc(dirname(f.from))}</td><td><button class="btn sm" data-restore="${esc(f.name)}">Restore</button></td>` : ''}${t.q ? `<td class="faint">${esc(dirname(f.path))}</td>` : ''}</tr>`).join('')}</tbody></table>`
+          : `<div class="fgrid">${lastRows.map((f, i) => `<button class="fcell" data-i="${i}" draggable="${!trash}" aria-selected="${sel === f.path || multi.has(f.path)}">${f.type === 'image' ? `<span class="thumb" data-thumb="${esc(f.path)}"></span>` : `<span class="big">${ic(fileIcon(f.type))}</span>`}<span class="nm">${esc(f.name)}</span></button>`).join('')}</div>`;
         $('#fStat', body).textContent = `${lastRows.length} item${lastRows.length === 1 ? '' : 's'}`;
+        if (multi.size > 1 && !trash) {
+          $('#fStat', body).innerHTML = `<b>${multi.size} selected</b><button class="btn sm" id="mStar">${ic('star')}Star</button><button class="btn sm" id="mRen">${ic('edit')}Rename all…</button><button class="btn sm" id="mTr">${ic('trash')}Move to Trash</button><button class="btn sm ghost" id="mClr">Clear</button>`;
+          $('#mClr', body).onclick = () => { multi.clear(); draw(); };
+          $('#mTr', body).onclick = async () => { const n = multi.size; for (const p of [...multi]) await vfs.trash(p).catch(() => {}); multi.clear(); sel = null; toast(`${n} items moved to Trash`, { icon: 'trash' }); load(); };
+          $('#mStar', body).onclick = () => { const cur = ctx.lists('starred'); ctx.setList('starred', [...cur, ...[...multi].filter(p => !cur.some(x => x.p === p)).map(p => ({ p }))]); toast(`${multi.size} starred`, { icon: 'star' }); draw(); };
+          $('#mRen', body).onclick = bulkRename;
+        }
         $$('[data-sort]', listEl).forEach(b => (b.onclick = () => { sortDir = sortBy === b.dataset.sort ? -sortDir : 1; sortBy = b.dataset.sort; load(); }));
         $$('[data-restore]', listEl).forEach(b => (b.onclick = async e => { e.stopPropagation(); const to = await vfs.restore(b.dataset.restore); toast(`Restored to ${dirname(to)}`); load(); }));
         $$('[data-thumb]', listEl).forEach(async el => { const u = URL.createObjectURL(await vfs.readBlob(el.dataset.thumb)); urls.push(u); el.style.backgroundImage = `url("${u}")`; });
@@ -162,6 +173,55 @@ export function filesApp(ctx) {
         try { const to = await vfs.rename(f.path, n); sel = to; toast('Renamed'); load(); } catch (e) { toast(e.message, { icon: 'info' }); }
       }
       async function trash(f) { try { await vfs.trash(f.path); toast(`Moved “${f.name}” to Trash`, { icon: 'trash' }); sel = null; load(); } catch (e) { toast(e.message, { icon: 'info' }); } }
+      function toggleStar(p) {
+        const cur = ctx.lists('starred'), on = cur.some(x => x.p === p);
+        ctx.setList('starred', on ? cur.filter(x => x.p !== p) : [...cur, { p }]); toast(on ? 'Removed from Starred' : 'Added to Starred', { icon: 'star' }); draw();
+      }
+      async function labelDialog(f) {
+        const box = document.createElement('div'); box.className = 'labelpick'; box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', 'Colour');
+        const cur = labelOf(f.path) ?? '';
+        box.innerHTML = [['', 'None'], ['red', 'Red'], ['amber', 'Amber'], ['green', 'Green'], ['blue', 'Blue'], ['grey', 'Grey']].map(([c, n]) => `<label class="chk"><input type="radio" name="lc" value="${c}" ${c === cur ? 'checked' : ''}><i class="flabel ${c}"></i><span>${n}</span></label>`).join('');
+        if (!(await ctx.confirm(`Label “${f.name}”`, box, 'Apply'))) return;
+        const c = box.querySelector('input:checked')?.value ?? '';
+        ctx.setList('labels', [...ctx.lists('labels').filter(x => x.p !== f.path), ...(c ? [{ p: f.path, c }] : [])]); draw();
+      }
+      async function properties(f) {
+        const st = f.path?.startsWith('/') ? await vfs.stat(f.path) : null;
+        let extra = '';
+        if (f.kind === 'dir' && f.path.startsWith('/')) { const all = await vfs.walk(f.path); extra = `<dt>Contains</dt><dd>${all.length} files · ${fmtSize(all.reduce((a, x) => a + x.size, 0))}</dd>`; }
+        const box = document.createElement('div');
+        box.innerHTML = `<dl class="kv"><dt>Name</dt><dd>${esc(f.name)}</dd><dt>Kind</dt><dd>${TYPE_LABEL[f.type] ?? (f.kind === 'dir' ? 'Folder' : 'File')}</dd><dt>Where</dt><dd class="mono">${esc(dirname(f.path))}</dd>${f.kind === 'file' ? `<dt>Size</dt><dd>${fmtSize(st?.size ?? f.size)} (${(st?.size ?? f.size).toLocaleString()} bytes)</dd>` : ''}${extra}<dt>Modified</dt><dd>${st?.modified ? new Date(st.modified).toLocaleString() : '—'}</dd>${labelOf(f.path) ? `<dt>Label</dt><dd>${labelOf(f.path)}</dd>` : ''}<dt>Starred</dt><dd>${starred().has(f.path) ? 'Yes' : 'No'}</dd></dl>`;
+        await ctx.confirm('Properties', box, 'Close');
+      }
+      async function bulkRename() {
+        const list = lastRows.filter(r => multi.has(r.path));
+        const pat = await ctx.promptText(`Rename ${list.length} items — # becomes a number`, 'File #'); if (!pat) return;
+        const digits = Math.max(1, (pat.match(/#+/) ?? ['#'])[0].length, String(list.length).length);
+        let i = 1, done = 0;
+        for (const f of list) {
+          const ext = f.kind === 'dir' ? '' : extOf(f.name), num = String(i++).padStart(digits, '0');
+          const name = (pat.includes('#') ? pat.replace(/#+/, num) : `${pat} ${num}`) + (ext ? '.' + ext : '');
+          try { await vfs.rename(f.path, name); done++; } catch { /* skip clashes */ }
+        }
+        multi.clear(); sel = null; toast(`${done} of ${list.length} renamed`, { icon: 'edit' }); load();
+      }
+      // Quick Look — Space shows a big preview; Space or Esc closes, arrows move
+      let ql = null;
+      async function quickLook(f) {
+        if (!f || f.kind === 'dir' || !f.path.startsWith('/') ) return;
+        ql?.remove(); ql = document.createElement('div'); ql.className = 'quicklook'; ql.setAttribute('role', 'dialog'); ql.setAttribute('aria-label', 'Quick Look: ' + f.name); ql.tabIndex = -1;
+        const blob = await vfs.readBlob(f.path), u = URL.createObjectURL(new Blob([blob], { type: f.type === 'pdf' ? 'application/pdf' : MIME[extOf(f.name)] ?? blob.type })); urls.push(u);
+        const inner = f.type === 'image' ? `<img src="${u}" alt="${esc(f.name)}">` : f.type === 'video' ? `<video src="${u}" controls autoplay></video>` : f.type === 'audio' ? `<audio src="${u}" controls autoplay></audio>`
+          : f.type === 'pdf' ? `<iframe src="${u}" title="${esc(f.name)}"></iframe>` : TEXT_TYPES.has(f.type) ? `<pre class="code">${esc((await blob.text()).slice(0, 20000))}</pre>` : `<div class="thumbicon">${ic(fileIcon(f.type), 'lg')}</div>`;
+        ql.innerHTML = `<div class="qlbar"><b>${esc(f.name)}</b><span class="faint">${fmtSize(f.size)}</span><span style="flex:1"></span><button class="btn sm" id="qlOpen">Open</button><button class="ibtn" id="qlX" aria-label="Close Quick Look">${ic('x')}</button></div><div class="qlbody">${inner}</div>`;
+        body.querySelector('.fmain').append(ql); ql.focus();
+        const close = () => { ql?.remove(); ql = null; listEl.querySelector('[aria-selected=true]')?.focus(); };
+        $('#qlX', ql).onclick = close; $('#qlOpen', ql).onclick = () => { close(); open(f); };
+        ql.onkeydown = e => {
+          if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); const i = lastRows.findIndex(x => x.path === f.path) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1); const n = lastRows[i]; if (n) { sel = n.path; draw(); quickLook(n); } }
+        };
+      }
       function itemMenu(f, x, y) {
         const inTrash = tab().path === 'trash';
         menu.open(inTrash ? [
@@ -173,13 +233,24 @@ export function filesApp(ctx) {
           { label: 'Rename…', icon: 'edit', kbd: 'F2', run: () => rename(f) },
           { label: 'Duplicate', icon: 'copy', run: async () => { await vfs.duplicate(f.path); load(); } },
           ...(f.kind === 'file' && f.type === 'image' && !f.path?.startsWith('/.Trash') ? [{ label: 'Set as wallpaper', icon: 'palette', run: () => ctx.setWallpaper(f.path) }] : []),
+          { label: starred().has(f.path) ? 'Remove from Starred' : 'Add to Starred', icon: 'star', run: () => toggleStar(f.path) },
+          { label: 'Colour label…', icon: 'palette', run: () => labelDialog(f) },
+          ...(f.kind === 'file' && !f.path.startsWith('/Desktop/') ? [{ label: 'Copy to Desktop', icon: 'grid', run: async () => { await vfs.mkdir('/Desktop').catch(() => {}); await vfs.write('/Desktop/' + f.name, await vfs.readBlob(f.path), { overwrite: false }).then(() => toast('Copied to Desktop', { icon: 'grid' })).catch(e => toast(e.message, { icon: 'info' })); } }] : []),
+          { label: 'Properties', icon: 'info', kbd: 'Alt Enter', run: () => properties(f) },
           { label: 'Copy path', icon: 'copy', run: () => ctx.copyText(f.path, 'Path copied') },
           { label: 'Show in folder', icon: 'folder', run: () => { go(dirname(f.path)); sel = f.path; } },
           '-',
           { label: 'Move to Trash', icon: 'trash', kbd: 'Del', run: () => trash(f) },
         ], x, y, { label: f.name + ' options' });
       }
-      listEl.addEventListener('click', e => { const r = e.target.closest('[data-i]'); if (!r) return; sel = rowAt(r.dataset.i).path; draw(); listEl.querySelector('[aria-selected=true]')?.focus(); });
+      listEl.addEventListener('click', e => {
+        const r = e.target.closest('[data-i]'); if (!r) return; const i = +r.dataset.i, f = rowAt(i);
+        if (e.ctrlKey || e.metaKey) { if (sel && !multi.size) multi.add(sel); multi.has(f.path) ? multi.delete(f.path) : multi.add(f.path); anchor = i; }
+        else if (e.shiftKey) { const a = anchor >= 0 ? anchor : Math.max(0, lastRows.findIndex(x => x.path === sel)); multi.clear(); for (let k = Math.min(a, i); k <= Math.max(a, i); k++) multi.add(lastRows[k].path); }
+        else { multi.clear(); anchor = i; }
+        sel = f.path; draw(); listEl.querySelector(`[data-i="${i}"]`)?.focus();
+        if (multi.size > 1) announce(`${multi.size} selected`);
+      });
       listEl.addEventListener('dblclick', e => { const r = e.target.closest('[data-i]'); if (r) open(rowAt(r.dataset.i)); });
       listEl.addEventListener('contextmenu', e => { const r = e.target.closest('[data-i]'); if (!r) return; e.preventDefault(); sel = rowAt(r.dataset.i).path; draw(); itemMenu(rowAt(r.dataset.i), e.clientX, e.clientY); });
       listEl.addEventListener('keydown', e => {
@@ -188,8 +259,13 @@ export function filesApp(ctx) {
           e.preventDefault(); const step = view === 'grid' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') ? 4 : 1;
           const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? step : -step;
           const n = lastRows[Math.max(0, Math.min(lastRows.length - 1, (i < 0 ? 0 : i + d)))]; if (n) { sel = n.path; draw(); listEl.querySelector('[aria-selected=true]')?.focus(); announce(n.name); }
-        } else if (e.key === 'Enter' && f) { e.preventDefault(); open(f); }
+        } else if (e.key === 'Enter' && e.altKey && f) { e.preventDefault(); e.stopPropagation(); properties(f); }
+        else if (e.key === 'Enter' && f) { e.preventDefault(); open(f); }
+        else if (e.key === ' ' && f) { e.preventDefault(); quickLook(f); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); lastRows.forEach(r => multi.add(r.path)); draw(); announce(`${multi.size} selected`); }
+        else if (e.key === 'Escape' && multi.size) { e.preventDefault(); multi.clear(); draw(); }
         else if (e.key === 'F2' && f) { e.preventDefault(); rename(f); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && multi.size > 1 && tab().path !== 'trash') { e.preventDefault(); $('#mTr', body)?.click(); }
         else if ((e.key === 'Delete' || e.key === 'Backspace') && f && tab().path !== 'trash') { e.preventDefault(); trash(f); }
         else if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { if (f) { e.preventDefault(); const r = listEl.querySelector('[aria-selected=true]').getBoundingClientRect(); itemMenu(f, r.left + 30, r.bottom); } }
       });

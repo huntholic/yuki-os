@@ -132,7 +132,8 @@ export function createDialogs(node) {
     },
     confirm(title, body, ok = 'OK') {
       return run(done => {
-        show(`<div class="dlg" role="alertdialog" aria-labelledby="dT" aria-describedby="dB"><h2 id="dT">${esc(title)}</h2><p id="dB" class="muted">${esc(body)}</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" id="dNo">Cancel</button><button class="btn pri" id="dOk">${esc(ok)}</button></div></div>`, title);
+        show(`<div class="dlg" role="alertdialog" aria-labelledby="dT" aria-describedby="dB"><h2 id="dT">${esc(title)}</h2>${typeof body === 'string' ? `<p id="dB" class="muted">${esc(body)}</p>` : '<div id="dB"></div>'}<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" id="dNo">Cancel</button><button class="btn pri" id="dOk">${esc(ok)}</button></div></div>`, title);
+        if (typeof body !== 'string' && body) node.querySelector('#dB').append(body);
         node.querySelector('#dNo').focus();
         node.querySelector('#dNo').onclick = () => done(false);
         node.querySelector('#dOk').onclick = () => done(true);

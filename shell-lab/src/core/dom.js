@@ -3,7 +3,11 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const pad2 = n => String(n).padStart(2, '0');
-export const hhmm = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+let FMT = '24', SECS = false;
+/** Clock format from Settings: '24' or '12', optional seconds (taskbar only). */
+export function setClockFormat(f, secs) { FMT = f === '12' ? '12' : '24'; SECS = !!secs; }
+export const hhmm = d => FMT === '12' ? `${d.getHours() % 12 || 12}:${pad2(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}` : pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+export const clockText = d => SECS ? hhmm(d).replace(/^(\d+:\d+)/, `$1:${pad2(d.getSeconds())}`) : hhmm(d);
 export const longDate = d => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Build an element from an HTML string (trusted template, escaped values). */

@@ -14,7 +14,7 @@ YUKI OS is a Linux-based operating system in progress. This repository contains:
 
 | | Status |
 |---|---|
-| **Shell lab** — the full desktop experience, running in a browser | ✅ Works today. Tested: 91 unit tests, 174 UI checks |
+| **Shell lab** — the full desktop experience, running in a browser | ✅ Works today. Tested: 101 unit tests, 237 UI checks |
 | **Design system** — one token file → CSS and Qt/QML | ✅ Works today |
 | **Native kit** — Fedora bootc image, KWin script, QML shell, services | ⚠️ Written, **not yet built or booted** |
 
@@ -51,6 +51,8 @@ No install, no build, no dependencies, no network calls.
 - **Yuki Assist** — open apps, add events and notes, start timers, switch spaces. Asks before every new kind of action, logs everything, refuses to delete. (No language model in this build — it says so.)
 - **Workflows** — "Focus session", "Start work", "Wind down", or build your own.
 
+**New in 0.6 — 120 features** ([full list](docs/FEATURES.md)): **Yuki Care** optimiser with live FPS, Boost and benchmarks · Calculator · Clock · Focus · Text Editor · PDF viewer · Photos editor with manga **Ink** and **Tone** looks · voice/screen Recorder · Camera · Quick Look and bulk rename in Files · Overview, tiling, keep-on-top, emoji and clipboard pickers · PIN lock, screen time, backup & restore.
+
 **Accessibility** — keyboard for everything (`F6` moves between regions), screen-reader names on every control, high contrast, text size, density, reduced motion, large touch targets, phone layout.
 
 | | |
@@ -61,13 +63,13 @@ No install, no build, no dependencies, no network calls.
 | ![Terminal](docs/media/shot-terminal.png) | ![Your own wallpaper](docs/media/shot-custom-wallpaper.png) |
 
 ## Keyboard
-`Ctrl K` Command · `Alt 1–9` spaces · `Alt Shift 1–9` move window · `Alt ← → ↑` snap · `Alt Q` Quick Panel · `Alt N` notifications · `Alt S` Silent · `Alt L` lock · `F6` next region · `?` all shortcuts
+`Ctrl K` Command · `Alt O` Overview · `Alt T` Tile · `Alt D` Desktop · `Alt .` Emoji · `Ctrl Shift V` Clipboard · `Ctrl Shift F` FPS · `Alt B` Boost · `Alt 1–9` spaces · `Alt Shift 1–9` move window · `Alt ← → ↑` snap · `Alt Q` Quick Panel · `Alt N` notifications · `Alt S` Silent · `Alt L` lock · `F6` next region · `?` all shortcuts
 
 ## Test it
 ```bash
 tools/check.sh      # tokens up to date → unit tests → UI tests (Playwright + Chrome)
 ```
-Last verified (27 Nov 2026): **91/91 unit**, **174/174 UI checks**, two consecutive green runs. CI: `.github/workflows/ci.yml`.
+Last verified (27 Nov 2026): **101/101 unit**, **237/237 UI checks**, two consecutive green runs. CI: `.github/workflows/ci.yml`.
 
 ## Repository
 | Path | What |

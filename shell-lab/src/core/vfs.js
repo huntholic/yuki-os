@@ -3,7 +3,7 @@
 //   opfs    — Origin Private File System: real, persistent files private to this site
 // Nothing here can reach the user's real disk; the native build maps the same API onto KIO/GIO.
 
-export const HOME_DIRS = ['Documents', 'Pictures', 'Music', 'Videos', 'Downloads', 'Notes'];
+export const HOME_DIRS = ['Desktop', 'Documents', 'Pictures', 'Music', 'Videos', 'Downloads', 'Notes'];
 export const TRASH = '/.Trash';
 const TRASH_META = TRASH + '/.meta.json';
 

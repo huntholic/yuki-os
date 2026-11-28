@@ -2,8 +2,9 @@
 // Storage is injected so the same code runs in tests (Map) and the browser (localStorage).
 
 import { defaultSpaces } from './spaces.js';
+import { prefDefaults, sanitizePrefs, sanitizeLists } from './prefs.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const DEFAULTS = Object.freeze({
   version: SCHEMA_VERSION,
@@ -25,6 +26,9 @@ export const DEFAULTS = Object.freeze({
   assist: { perms: {}, log: [] },
   memoryLane: { content: null },   // null = not asked yet · true/false = user's choice
   vfsSeeded: false,
+  prefs: prefDefaults(),
+  lists: {},
+  pin: null,          // {salt, hash, iter} — PBKDF2; never the PIN itself
 });
 
 /** Migrations from older shapes. Each takes the raw object and returns the next version. */
@@ -50,6 +54,8 @@ export const MIGRATIONS = {
   // v2 → v3: Stage 3–4 adds calendar events, custom workflows, Yuki Assist permissions, Memory Lane consent.
   2: raw => ({ ...raw, version: 3, ...(JSON.stringify(raw.pinned) === JSON.stringify(['welcome', 'settings', 'about']) ? { pinned: ['files', 'notes', 'calendar', 'terminal', 'brief', 'settings'] } : {}) }),
   // v3 → v4: Web app added; pin it only if the person still has the v3 default pins
+  // v4 → v5: 0.6 adds typed prefs + lists; nothing to move
+  4: raw => ({ ...raw, version: 5 }),
   3: raw => ({ ...raw, version: 4, ...(JSON.stringify(raw.pinned) === JSON.stringify(['files', 'notes', 'calendar', 'terminal', 'brief', 'settings']) ? { pinned: ['files', 'web', 'notes', 'calendar', 'terminal', 'brief', 'settings'] } : {}) }),
 };
 
@@ -122,6 +128,9 @@ export function sanitize(s) {
   as.log = (Array.isArray(as.log) ? as.log : []).filter(l => isObj(l) && typeof l.text === 'string').slice(0, 50);
   const ml = isObj(s.memoryLane) ? s.memoryLane : (s.memoryLane = { content: null });
   ml.content = typeof ml.content === 'boolean' ? ml.content : null;
+  s.prefs = sanitizePrefs(s.prefs);
+  s.lists = sanitizeLists(s.lists);
+  s.pin = isObj(s.pin) && /^[0-9a-f]{32}$/.test(s.pin.salt) && /^[0-9a-f]{64}$/.test(s.pin.hash) && Number.isInteger(s.pin.iter) ? { salt: s.pin.salt, hash: s.pin.hash, iter: s.pin.iter } : null;
   s.clipboard = (Array.isArray(s.clipboard) ? s.clipboard : []).filter(c => isObj(c) && typeof c.text === 'string').slice(0, 25);
   return s;
 }

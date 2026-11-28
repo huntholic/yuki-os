@@ -1,5 +1,5 @@
 // YUKI shell lab — composition root (Stage 2). Wires core services, shell surfaces, providers and apps.
-import { $ } from './core/dom.js';
+import { $, hhmm } from './core/dom.js';
 import { createStore } from './core/store.js';
 import { createBus } from './core/bus.js';
 import { resolveTheme, applyTheme, readEnv, watchEnv } from './core/theme.js';
@@ -34,6 +34,14 @@ import { createVFS, memoryBackend, opfsBackend, seedHome, typeOf, extOf, dirname
 import { looksLikeFileQuery } from './core/memorylane.js';
 import { run as runSteps } from './core/workflows.js';
 import { createFileIndex } from './shell/fileindex.js';
+import { calculatorApp, clockApp, focusApp } from './apps/tools.js';
+import { editorApp, viewerApp } from './apps/editor.js';
+import { photosApp } from './apps/photos.js';
+import { recorderApp, cameraApp, captureScreen } from './apps/capture.js';
+import { careApp } from './apps/care.js';
+import { createPower } from './shell/power.js';
+import { coerce } from './core/prefs.js';
+import * as ANS from './core/answers.js';
 
 function safeStorage() {
   try { const k = '__yuki_probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
@@ -59,10 +67,18 @@ const shortcuts = createShortcuts();
 const device = createDeviceState();
 /** @type {any} */ let wm, flow, widgets, notifications;
 const ctx = { store, bus, toast, shortcuts, resolved: () => resolved, openApp: (id, arg) => wm.open(id, arg) };
+// typed prefs (keys contain dots, so they get their own helpers) and small lists
+ctx.pref = k => store.get('prefs')[k];
+ctx.setPrefs = obj => store.set('prefs', { ...store.get('prefs'), ...Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, coerce(k, v)])) });
+ctx.setPref = (k, v) => ctx.setPrefs({ [k]: v });
+ctx.lists = k => store.get('lists')[k] ?? [];
+ctx.setList = (k, v) => store.set('lists', { ...store.get('lists'), [k]: v });
 const apps = {
   files: filesApp(ctx), notes: notesApp(ctx), calendar: calendarApp(ctx), tasks: tasksApp(ctx), terminal: terminalApp(ctx),
   brief: briefApp(ctx), assist: assistApp(ctx), monitor: monitorApp(ctx), media: mediaApp(ctx), clipboard: clipboardApp(ctx),
-  screenshot: screenshotApp(ctx), library: libraryApp(ctx), web: webApp(ctx), software: softwareApp(ctx), settings: settingsApp(ctx), welcome: welcomeApp(ctx), about: aboutApp(ctx),
+  screenshot: screenshotApp(ctx), library: libraryApp(ctx), web: webApp(ctx), software: softwareApp(ctx),
+  care: careApp(ctx), calculator: calculatorApp(ctx), clock: clockApp(ctx), focus: focusApp(ctx), editor: editorApp(ctx), photos: photosApp(ctx),
+  recorder: recorderApp(ctx), camera: cameraApp(ctx), viewer: viewerApp(ctx), settings: settingsApp(ctx), welcome: welcomeApp(ctx), about: aboutApp(ctx),
 };
 Object.assign(ctx, { vfs, index, menu, apps, confirm: dialogs.confirm, promptText: dialogs.prompt, pickArea: dialogs.pickArea });
 wm = createWM({ layer: $('#wins'), ghost: $('#ghost'), store, bus, apps, menu, getSpaces: () => store.get('flow.spaces') });
@@ -71,10 +87,13 @@ notifications = createNotifications({ store, bus, toasts: $('#toasts'), center: 
 Object.assign(ctx, { flow, notifications, wm });
 /** Open any file with the right app. */
 ctx.openFile = path => {
-  const t = typeOf(path);
-  if (['md', 'txt'].includes(extOf(path))) return wm.open('notes', path);
-  if (['image', 'audio', 'video'].includes(t)) return wm.open('media', path);
-  if (['text', 'code', 'sheet'].includes(t)) return wm.open('notes', path);
+  const t = typeOf(path), P = store.get('prefs');
+  if (t === 'image') return wm.open(P['defaults.image'], path);
+  if (['md', 'txt'].includes(extOf(path))) return wm.open(P['defaults.text'], path);
+  if (['audio', 'video'].includes(t)) return wm.open('media', path);
+  if (t === 'pdf') return wm.open('viewer', path);
+  if (t === 'code') return wm.open(P['defaults.code'], path);
+  if (['text', 'sheet'].includes(t)) return wm.open('editor', path);
   wm.open('files', dirname(path));
   toast('No app in this build opens this kind of file yet — preview it in Files.', { icon: 'info' });
 };
@@ -120,7 +139,7 @@ async function paintCustom(ap, key) {
 }
 const WALL_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif', 'bmp'];
 /** Use a picture as the wallpaper. Accepts a File/Blob (copied into Pictures/Wallpapers) or a YUKI path. */
-async function setCustomWallpaper(src, name) {
+async function setCustomWallpaper(src, name, { quiet = false } = {}) {
   let path = src;
   if (typeof src !== 'string') {
     const ext = extOf(name || src.name || '').toLowerCase();
@@ -134,7 +153,7 @@ async function setCustomWallpaper(src, name) {
   store.set('appearance.wallpaper', 'custom');
   customUrl.path = '';
   wallKey = ''; applyAll();
-  announce('Wallpaper set'); toast('Wallpaper set', { icon: 'image' });
+  if (!quiet) { announce('Wallpaper set'); toast('Wallpaper set', { icon: 'image' }); }
   return true;
 }
 applyAll();
@@ -148,6 +167,7 @@ let firstUnlock = true;
 const lockUI = createLock({
   node: $('#lock'), store, device,
   onUnlock: () => {
+    power?.afterUnlock(firstUnlock);
     if (!firstUnlock) return;
     firstUnlock = false;
     flow.offerRestore($('#restore'), { onDone: () => { if (store.get('firstRun') && !wm.byApp('welcome')) setTimeout(() => wm.open('welcome'), 300); } });
@@ -205,6 +225,22 @@ ctx.runWorkflow = async id => {
   toast(r.ok ? `“${w.name}” done` : `“${w.name}” stopped: ${r.error}`, { icon: 'workflow' });
 };
 
+// ---- 0.6 actions ----
+let power = null;
+const extraActions = () => !power ? [] : [
+  { id: 'a-overview', group: 'Actions', title: 'Overview — all windows', subtitle: 'Alt O · or the top-left corner', icon: 'grid', keywords: 'overview expose windows switch mission', run: () => power.overview(true) },
+  { id: 'a-desktop', group: 'Actions', title: 'Show desktop', subtitle: 'Alt D', icon: 'home', keywords: 'show desktop minimise all hide windows', run: () => power.showDesktop() },
+  { id: 'a-tile', group: 'Actions', title: 'Tile all windows', subtitle: 'Alt T', icon: 'grid', keywords: 'tile arrange grid layout windows', run: () => power.tileAll('grid') },
+  { id: 'a-tile-main', group: 'Actions', title: 'Tile: main window + stack', subtitle: 'Alt Shift T', icon: 'snapLeft', keywords: 'tile main master stack layout', run: () => power.tileAll('main') },
+  { id: 'a-boost', group: 'Actions', title: power.boosted() ? 'Turn off Boost' : 'Boost — maximum speed', subtitle: 'Alt B · effects, slideshow and notifications pause', icon: 'spark', keywords: 'boost game mode performance fast speed', run: () => power.boost() },
+  { id: 'a-hud', group: 'Actions', title: 'Performance overlay (FPS)', subtitle: 'Ctrl Shift F', icon: 'gauge', keywords: 'fps frame rate performance overlay hud meter', run: () => power.perfHud() },
+  { id: 'a-shot', group: 'Actions', title: 'Take a real screenshot…', subtitle: 'Pick a screen, window or tab', icon: 'camera', keywords: 'screenshot screen capture print', run: () => captureScreen(ctx) },
+  { id: 'a-emoji', group: 'Actions', title: 'Emoji & symbols', subtitle: 'Alt .', icon: 'smile', keywords: 'emoji symbol picker character', run: () => power.picker('emoji') },
+  { id: 'a-cliphist', group: 'Actions', title: 'Paste from clipboard history', subtitle: 'Ctrl Shift V', icon: 'copy', keywords: 'clipboard history paste', run: () => power.picker('clip') },
+  { id: 'a-lock', group: 'Actions', title: 'Lock now', subtitle: 'Alt L', icon: 'lock', keywords: 'lock screen away', run: () => lockUI.lock() },
+  { id: 'a-optimise', group: 'Actions', title: 'Optimise with Yuki Care', subtitle: 'Storage, duplicates, speed', icon: 'gauge', keywords: 'optimise optimize clean speed up junk cleaner care boost', run: () => wm.open('care') },
+];
+
 // ---- Yuki Command providers ----
 const P = {
   apps: () => [...Object.entries(apps).map(([id, a]) => ({ id: 'app-' + id, group: 'Apps', title: a.name, subtitle: 'App', icon: a.icon, keywords: id + (id === 'web' ? ' browser internet google chrome firefox' : id === 'software' ? ' store install download flathub apps' : ''), suggest: true, run: () => wm.open(id) })),
@@ -217,6 +253,7 @@ const P = {
   actions: () => {
     const silent = store.get('notifications.silent'), night = store.get('quick.nightLight');
     return [
+      ...extraActions(),
       { id: 'a-silent', group: 'Actions', title: silent ? 'Turn off Silent Mode' : 'Enable Silent Mode', subtitle: 'Alt S', icon: 'moon', keywords: 'silent do not disturb dnd focus quiet notifications', suggest: true, run: () => store.set('notifications.silent', !silent) },
       { id: 'a-nc', group: 'Actions', title: 'Show notifications', subtitle: 'Alt N', icon: 'bell', keywords: 'notification center inbox', run: () => notifications.openCenter() },
       { id: 'a-clear', group: 'Actions', title: 'Clear all notifications', icon: 'bell', keywords: 'clear dismiss notifications', run: () => notifications.clearAll() },
@@ -253,9 +290,26 @@ const answers = q => {
     if (looksLikeUrl(qt)) out.unshift({ id: 'web-open', group: 'Web', title: `Open ${hostOf(r.url)}`, subtitle: 'New browser tab', icon: 'globe', run: () => openExternal(r.url, ctx) });
     else out.push({ id: 'web-search', fallback: true, group: 'Web', title: `Search ${eng.name} for “${qt.slice(0, 60)}”`, subtitle: 'New browser tab', icon: 'search', run: () => openExternal(r.url, ctx) });
   }
+  ANS.all(q).forEach((a, i) => out.unshift({ id: 'ans-' + i, group: 'Answer', title: a.title, subtitle: a.subtitle, icon: a.swatch ? 'palette' : 'spark', swatch: a.swatch, run: () => copyText(a.copy, a.secret ? 'Password copied — paste it somewhere safe' : 'Copied') }));
+  const cap = ANS.capture(q);
+  if (cap) out.unshift(cap.kind === 'say' ? { id: 'cap-say', group: 'Answer', title: `Read aloud: “${cap.text.slice(0, 60)}”`, subtitle: 'Enter to listen', icon: 'speaker', run: () => power.say(cap.text) }
+    : cap.kind === 'note' ? { id: 'cap-note', group: 'Answer', title: `Add to notes: “${cap.text.slice(0, 60)}”`, subtitle: 'Saved to Notes › Inbox.md', icon: 'note', run: () => quickNote(cap.text) }
+    : { id: 'cap-task', group: 'Answer', title: `Add task: “${cap.text.slice(0, 60)}”`, subtitle: `To ${flow.current().name}`, icon: 'tasks', run: () => quickTask(cap.text) });
   if (q.trim() === '?') out.push(...P.help());
   return out;
 };
+async function quickNote(text) {
+  const p = '/Notes/Inbox.md'; let cur = '';
+  try { cur = await vfs.readText(p); } catch { cur = '# Inbox\n'; }
+  const d = new Date();
+  await vfs.write(p, `${cur.trimEnd()}\n- ${text}  _(${d.toLocaleDateString()} ${hhmm(d)})_\n`, { overwrite: true });
+  toast('Added to Notes › Inbox', { icon: 'note' });
+}
+function quickTask(text) {
+  const sp = flow.current();
+  flow.updateSpace(sp.id, { tasks: [...(sp.tasks ?? []), { id: 't' + Date.now().toString(36), text: text.slice(0, 200), done: false }] });
+  toast(`Task added to ${sp.name}`, { icon: 'tasks' });
+}
 const recentProvider = () => {
   const pool = [...P.apps(), ...P.settings(), ...P.spaces(), ...P.actions(), ...P.workflows()];
   return store.get('recent').map(r => pool.find(p => p.id === r.id)).filter(Boolean).slice(0, 4);
@@ -263,7 +317,7 @@ const recentProvider = () => {
 const command = createCommand({
   node: $('#cmd'), scrim: $('#scrim'),
   providers: { static: [P.workflows, P.apps, P.spaces, P.actions, P.settings, P.clipboard, P.help], query: [answers], recent: recentProvider },
-  onRun: item => { if (item.id && !['calc', 'conv', 'timer', 'web-open', 'web-search'].includes(item.id) && !item.id.startsWith('clip-')) store.set('recent', [{ id: item.id }, ...store.get('recent').filter(r => r.id !== item.id)].slice(0, 8)); },
+  onRun: item => { if (item.id && !['calc', 'conv', 'timer', 'web-open', 'web-search'].includes(item.id) && !/^(ans-|cap-)/.test(item.id) && !item.id.startsWith('clip-')) store.set('recent', [{ id: item.id }, ...store.get('recent').filter(r => r.id !== item.id)].slice(0, 8)); },
 });
 
 // ---- taskbar ----
@@ -313,6 +367,14 @@ S.add('Alt+Enter', 'Full screen on/off', () => { const w = wm.front(); if (!w) r
 S.add('Alt+`', 'Next window', () => wm.cycle(1), 'Windows');
 S.add('Alt+Shift+`', 'Previous window', () => wm.cycle(-1), 'Windows');
 S.add('Alt+M', 'Minimise window', () => { const w = wm.front(); if (!w) return false; wm.minimize(w); }, 'Windows');
+S.add('Alt+O', 'Overview — all windows', () => power.overview(), 'Windows');
+S.add('Alt+D', 'Show desktop', () => power.showDesktop(), 'Windows');
+S.add('Alt+T', 'Tile all windows', () => power.tileAll('grid'), 'Windows');
+S.add('Alt+Shift+T', 'Tile: main window + stack', () => power.tileAll('main'), 'Windows');
+S.add('Alt+.', 'Emoji & symbols', () => power.picker('emoji'), 'General');
+S.add('Mod+Shift+V', 'Paste from clipboard history', () => power.picker('clip'), 'General');
+S.add('Mod+Shift+F', 'Performance overlay (FPS)', () => power.perfHud(), 'General');
+S.add('Alt+B', 'Boost on/off', () => power.boost(), 'General');
 S.add('Alt+W', 'Close window', () => { const w = wm.front(); if (!w) return false; wm.close(w); }, 'Windows');
 
 function cycleRegions(dir) {
@@ -332,6 +394,7 @@ function cycleRegions(dir) {
 addEventListener('keydown', e => {
   if (lockUI.locked() || !$('#restore').hidden) return;
   if (e.key === 'Escape') {
+    if (power?.closeOverlays()) return;
     if (command.isOpen()) return command.close();
     if (notifications.isOpen()) return notifications.closeCenter();
     if (tb.qp.isOpen()) return tb.qp.close();
@@ -339,13 +402,19 @@ addEventListener('keydown', e => {
     const w = wm.front(); if (w?.mode === 'full') { wm.setMode(w, null); return; }
   }
   if (command.isOpen() && !(e.ctrlKey || e.metaKey)) return;
+  if ((power?.overviewOpen() || power?.pickerOpen()) && !e.altKey) return;
   if (e.target.matches?.('input,textarea,select') && !e.altKey && !(e.ctrlKey || e.metaKey) && e.key !== 'F6') return;
   shortcuts.handle(e);
 });
+
+// ---- 0.6 shell features ----
+Object.assign(ctx, { lock: () => lockUI.lock(), locked: () => lockUI.locked(), setRecording: on => document.body.classList.toggle('recording', on) });
+power = createPower(ctx);
+Object.assign(ctx, { say: power.say, sound: power.sound, focus: power.focus, longTasks: power.longTasks, boost: power.boost, perfHud: power.perfHud, captureScreen: () => captureScreen(ctx) });
 
 // ---- start ----
 lockUI.lock();
 runBoot($('#boot'), { reduced: resolved.motion === 'reduced' }).then(() => $('#lkGo')?.focus());
 
 // Read-only handle for automated UI tests.
-window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, version: '0.5.0' });
+window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, power, ctx, version: '0.6.0' });

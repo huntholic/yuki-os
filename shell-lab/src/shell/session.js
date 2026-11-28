@@ -1,4 +1,5 @@
 // Boot animation and lock screen.
+import { checkPin } from '../core/pin.js';
 import { $, esc, hhmm, longDate } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce, trapFocus } from '../core/a11y.js';
@@ -39,15 +40,26 @@ export function createLock({ node, store, device, onUnlock, setAccessibility }) 
         <div class="who">
           <div class="av" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 44 L46 20" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></div>
           <div style="display:grid"><b style="font-weight:500">Guest</b><span style="font-size:12px;color:#aaa">Shell lab session</span></div>
-          <button class="unlock" id="lkGo">Unlock</button>
+          ${store.get('pin') ? `<form id="lkPin" class="pinform"><input id="lkIn" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="PIN" aria-label="PIN"><button class="unlock" id="lkGo">Unlock</button></form>` : `<button class="unlock" id="lkGo">Unlock</button>`}
         </div>
-        <div class="hint">Demo build — there is no password here. In YUKI OS this is where you authenticate (password, PIN or security key).</div>
+        <div class="lmsg" id="lkMsg">${esc(store.get('prefs')?.['lock.message'] || '')}</div>
+        <div class="hint" id="lkHint">${store.get('pin') ? 'Lab PIN — keeps this screen private from a quick look. It is not a security boundary in a browser.' : 'No PIN set. Add one in Settings › Security. In YUKI OS this is where you authenticate (password, PIN or security key).'}</div>
       </div>
       ${wp.kind === 'reference' ? `<div class="reflabel">Reference art · not licensed for release</div>` : ''}`;
     const own = store.get('appearance.wallpaper') === 'custom' && document.querySelector('#wp .img.custom');
     if (own) $('.art', node).replaceChildren(own.cloneNode(true));
     else renderWallpaper($('.art', node), wp.id, { dark: true, detail: 1 });
-    $('#lkGo', node).onclick = unlock;
+    const pf = $('#lkPin', node);
+    if (pf) pf.onsubmit = async e => {
+      e.preventDefault();
+      const inp = $('#lkIn', node), h = $('#lkHint', node);
+      if (Date.now() < waitUntil) { h.textContent = `Too many tries. Wait ${Math.ceil((waitUntil - Date.now()) / 1000)} s.`; return; }
+      if (await checkPin(inp.value, store.get('pin'))) { fails = 0; unlock(true); return; }
+      fails++; inp.value = ''; node.querySelector('.who').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 240);
+      if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; h.textContent = 'Too many tries. Wait 30 s.'; } else h.textContent = 'Wrong PIN. Try again.';
+      announce(h.textContent);
+    };
+    else $('#lkGo', node).onclick = () => unlock();
     const ab = $('#lkA11yBtn', node), panel = $('#lockA11y', node);
     ab.onclick = () => { panel.hidden = !panel.hidden; ab.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) panel.querySelector('.tog').focus(); };
     panel.addEventListener('click', e => {
@@ -77,11 +89,13 @@ export function createLock({ node, store, device, onUnlock, setAccessibility }) 
     document.getElementById('desk').inert = true;
     clearInterval(timer); timer = setInterval(tick, 10000);
     release = trapFocus(node, document.activeElement);
-    setTimeout(() => $('#lkGo', node)?.focus(), 50);
+    setTimeout(() => ($('#lkIn', node) ?? $('#lkGo', node))?.focus(), 50);
     announce('Locked');
   }
-  function unlock() {
+  let fails = 0, waitUntil = 0;
+  function unlock(verified = false) {
     if (!locked()) return;
+    if (store.get('pin') && !verified) return;
     node.classList.add('away');
     node.setAttribute('aria-hidden', 'true');
     node.inert = true;
@@ -91,6 +105,6 @@ export function createLock({ node, store, device, onUnlock, setAccessibility }) 
     announce('Unlocked');
     onUnlock();
   }
-  node.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('#lockA11y,#lkA11yBtn')) { e.preventDefault(); unlock(); } });
+  node.addEventListener('keydown', e => { if (e.key === 'Enter' && !store.get('pin') && !e.target.closest('#lockA11y,#lkA11yBtn')) { e.preventDefault(); unlock(); } });
   return { lock, unlock, locked, render };
 }

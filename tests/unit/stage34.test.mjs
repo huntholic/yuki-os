@@ -19,7 +19,7 @@ const fresh = async () => { const v = createVFS(memoryBackend()); await seedHome
 test('vfs: seed creates home folders and sample files', async () => {
   const v = await fresh();
   const names = (await v.list('/')).map(e => e.name).sort();
-  assert.deepEqual(names, ['Documents', 'Downloads', 'Music', 'Notes', 'Pictures', 'Videos']);
+  assert.deepEqual(names, ['Desktop', 'Documents', 'Downloads', 'Music', 'Notes', 'Pictures', 'Videos']);
   assert.match(await v.readText('/Notes/Welcome to YUKI.md'), /Silence is a feature/);
 });
 test('vfs: write never overwrites when asked not to', async () => {

@@ -1,6 +1,6 @@
 // Taskbar (the Rail, v2): YUKI button · Space switcher ‖ apps ‖ tray · clock · notifications.
 // Plus the Quick Panel and the Spaces popover that hang from it. Device data comes only from real browser APIs.
-import { $, esc, hhmm, roving } from '../core/dom.js';
+import { $, esc, hhmm, clockText, roving } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { trapFocus, announce } from '../core/a11y.js';
 
@@ -189,7 +189,7 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
   const clock = $('#tclock', node), bell = $('#tbell', node);
   function renderClock() {
     const d = new Date();
-    clock.innerHTML = `<b>${hhmm(d)}</b><small>${esc(d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))}</small>`;
+    clock.innerHTML = `<b>${clockText(d)}</b><small>${esc(d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))}</small>`;
     clock.setAttribute('aria-label', `${hhmm(d)}, ${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}. Open Notification Center`);
   }
   function renderBell() {
@@ -208,7 +208,7 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
   bus.on('notify:change', renderBell);
   store.subscribe(p => { if (p === '*' || p === 'pinned') renderApps(); if (p === '*' || p.startsWith('notifications')) { renderSys(); renderBell(); } if (p === '*' || p.startsWith('flow')) renderSpaceBtn(); if (p.startsWith('quick') || p.startsWith('appearance')) qp.refresh(); });
   device.subscribe(() => { renderSys(); qp.refresh(); });
-  renderClock(); setInterval(renderClock, 10000);
+  renderClock(); setInterval(renderClock, 1000);
   all();
   return { render: all, qp, spacePop };
 }

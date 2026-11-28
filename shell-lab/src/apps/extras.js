@@ -6,7 +6,7 @@ import { renderWallpaper } from '../shell/wallpaper.js';
 import { fileIcon, fmtDate } from './files.js';
 import { todayStr } from './calendar.js';
 
-const CATEGORIES = { Essentials: ['files', 'notes', 'calendar', 'tasks', 'brief'], Internet: ['web', 'software'], Tools: ['terminal', 'monitor', 'clipboard', 'screenshot', 'assist'], Media: ['media'], System: ['settings', 'library', 'about', 'welcome'] };
+const CATEGORIES = { Essentials: ['files', 'notes', 'calendar', 'tasks', 'brief', 'editor'], Internet: ['web', 'software'], Tools: ['care', 'terminal', 'monitor', 'calculator', 'clock', 'focus', 'clipboard', 'screenshot', 'recorder', 'assist'], Media: ['photos', 'media', 'camera'], System: ['settings', 'library', 'about', 'welcome'] };
 
 export function clipboardApp(ctx) {
   return {
@@ -42,12 +42,13 @@ export function screenshotApp(ctx) {
       body.innerHTML = `<p class="muted" style="margin:0 0 12px;font-size:var(--t-sm)">${ic('info')} Saves a <b style="color:var(--t1);font-weight:500">layout snapshot</b> of YUKI — wallpaper, widgets, windows and taskbar — as a PNG in Pictures/Screenshots. Pixel-perfect capture of any screen arrives with the native build (xdg-desktop-portal).</p>
         <div class="setrow"><div><b id="sm">Capture</b></div><div class="seg" role="group" aria-labelledby="sm"><button data-m="desktop">Whole desktop</button><button data-m="window">Front window</button><button data-m="area">Area…</button></div></div>
         <div class="setrow"><div><b id="sd">Delay</b></div><div class="seg" role="group" aria-labelledby="sd"><button data-d="0">None</button><button data-d="3">3 s</button><button data-d="5">5 s</button></div></div>
-        <div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" id="sGo">${ic('camera')}Take snapshot</button><span class="faint" id="sMsg" role="status"></span></div>
+        <div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" id="sGo">${ic('camera')}Take snapshot</button><button class="btn" id="sReal">${ic('video')}Real screenshot…</button><span class="faint" id="sMsg" role="status"></span></div>
         <div id="sPrev" style="margin-top:12px"></div>`;
       const sync = () => { $$('[data-m]', body).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode))); $$('[data-d]', body).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === delay))); };
       $$('[data-m]', body).forEach(b => (b.onclick = () => { mode = b.dataset.m; sync(); }));
       $$('[data-d]', body).forEach(b => (b.onclick = () => { delay = +b.dataset.d; sync(); }));
       sync();
+      $('#sReal', body).onclick = () => ctx.captureScreen();
       $('#sGo', body).onclick = async () => {
         let region = null;
         if (mode === 'area') { ctx.wm.minimize(win); region = await ctx.pickArea(); ctx.wm.focus(win); if (!region) return; }
