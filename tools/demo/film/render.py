@@ -13,34 +13,54 @@ WORK = '/tmp/yuki-film'
 FPS = 30
 ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', str(FPS)]
 
-CHAPTERS = [
-    ('s1-desktop', 'A calm desktop', 'One taskbar. Your spaces, your apps, a quiet tray. Nothing blinks for attention.'),
-    ('s2-command', 'Find anything', 'Ctrl K for apps, files, maths and units. Timers land in the Yuki Pill at the top.'),
-    ('s3-write', 'Write, and keep it', 'A word processor that saves real .docx files you can open anywhere.'),
-    ('s4-sheets', 'Sheets that count', 'Formulas, rupee formats, live sums and a chart. Saves real .xlsx.'),
-    ('s5-slides', 'Slides, like a manga page', 'Ink themes, page-turn transitions and a presenter view.'),
-    ('s6-shield', 'Protection you can see', 'Shield stops disguised programs and keeps them in a quarantine you control.'),
-    ('s7-store', '501 apps, one store', 'Search, open, get. Web apps work at once; desktop apps install from Flathub.'),
-    ('s8-machines', 'Another OS, in a window', 'Windows, Linux or BSD in a virtual machine, with a snapshot before every start.'),
-    ('s9-care', 'Fast, and you can see why', 'A health score, a live FPS overlay and Boost for games.'),
-    ('s10-panel', 'Panel Mode', 'Windows become a manga page. A scratchpad is always one key away.'),
-    ('s11-wallpaper', 'A wallpaper that keeps time', 'The Ensō Clock fills with your day, one brush stroke at a time.'),
+CHAPTERS = [  # id, title, line under it, chip name
+    ('s1-desktop', 'A calm desktop', 'One taskbar, your spaces and a quiet tray. Nothing blinks for attention.', 'Desktop'),
+    ('s2-command', 'Find anything', 'Ctrl K for apps, files, maths and units. Timers live in the Pill at the top.', 'Yuki Command'),
+    ('s3-write', 'Write, and keep it', 'A word processor that saves real .docx files.', 'Write'),
+    ('s4-sheets', 'Sheets that count', 'Formulas, rupee formats, live sums and charts. Saves real .xlsx.', 'Sheets'),
+    ('s5-slides', 'Slides, like a manga page', 'Ink themes, page-turns and a presenter view.', 'Slides'),
+    ('s6-shield', 'Protection you can see', 'Shield catches disguised programs and keeps them in quarantine.', 'Shield'),
+    ('s7-store', '501 apps, one store', 'Search, open, get. Web apps work at once.', 'YUKI Store'),
+    ('s8-machines', 'Another OS, in a window', 'Windows, Linux or BSD in a virtual machine.', 'Machines'),
+    ('s9-care', 'Fast, and you can see why', 'Health score, live FPS and Boost for games.', 'Yuki Care'),
+    ('s10-panel', 'Panel Mode', 'Your windows become a manga page.', 'Panel Mode'),
+    ('s11-wallpaper', 'A wallpaper that keeps time', 'The Ensō Clock fills with your day.', 'Ensō Clock'),
 ]
 
 
 def scenes():
-    out = [{'id': 'intro', 'kind': 'intro', 'length': 5.0}]
-    for i, (sid, title, sub) in enumerate(CHAPTERS, 1):
+    out = [{'id': 'intro', 'kind': 'intro', 'length': 5.2}]
+    for i, (sid, title, sub, short) in enumerate(CHAPTERS, 1):
         meta = json.load(open(f'{WORK}/raw/{sid}/meta.json'))
         n = len([f for f in os.listdir(f'{WORK}/raw/{sid}') if f.endswith('.jpg')])
-        speed = min(1.45, max(1.0, meta['length'] / 11.5))     # long scenes play a little faster
-        out.append({'id': sid, 'kind': 'footage', 'index': i, 'total': len(CHAPTERS), 'title': title, 'sub': sub, 'speed': speed,
+        speed = min(1.25, max(1.0, meta['length'] / 14))       # only long scenes play a touch faster
+        out.append({'id': sid, 'kind': 'footage', 'index': i, 'total': len(CHAPTERS), 'title': title, 'sub': sub, 'short': short, 'speed': speed,
+                    'sounds': [[k, t / speed] for k, t in meta.get('sounds', [])],
                     'length': round(meta['length'] / speed, 2), 'events': [{**e, 't': e['t'] / speed} for e in meta['events']], 'frames': n})
-    out.append({'id': 'outro', 'kind': 'outro', 'length': 6.0})
+    out.append({'id': 'outro', 'kind': 'outro', 'length': 6.5})
     return out
 
 
-def music(total, path):
+def sfx(scenes_, sr=48000):
+    """Soft keyboard taps and mouse clicks at the moments they happened in the footage."""
+    total = sum(s['length'] for s in scenes_); out = np.zeros(int(total * sr) + sr); rng = np.random.default_rng(3)
+    def tap(kind):
+        n = int((.045 if kind != 'click' else .03) * sr); t = np.arange(n) / sr
+        noise = rng.standard_normal(n); hp = np.diff(noise, prepend=0)                  # bright, papery tick
+        body = np.sin(2 * np.pi * (rng.uniform(1700, 2300) if kind == 'key' else 1300 if kind == 'space' else 3200) * t)
+        env = np.exp(-t * (95 if kind == 'key' else 70 if kind == 'space' else 160))
+        v = (.55 * hp + .45 * body) * env
+        return v * (rng.uniform(.75, 1.0) * (.16 if kind == 'key' else .2 if kind == 'space' else .22))
+    off = 0.0
+    for s in scenes_:
+        for kind, t in s.get('sounds', []):
+            if 0 <= t < s['length'] - .3:
+                v = tap(kind); i = int((off + t) * sr); out[i:i + len(v)] += v[:len(out) - i]
+        off += s['length']
+    return out[:int(total * sr)]
+
+
+def music(total, path, fx=None):
     """A soft ambient pad, generated here (no third-party audio). Am9 → Fmaj7 → Cmaj7 → G6."""
     sr = 48000; n = int(total * sr); t = np.arange(n) / sr
     chords = [[57, 64, 67, 71, 76], [53, 60, 64, 69, 76], [48, 55, 64, 67, 71], [55, 62, 64, 71, 74]]
@@ -60,6 +80,7 @@ def music(total, path):
     out /= np.max(np.abs(out)) + 1e-9
     fade = np.clip(t / 2.0, 0, 1) * np.clip((total - t) / 3.0, 0, 1)
     out = out * fade * 0.22
+    if fx is not None: out = np.clip(out + fx[:len(out)] * 0.9, -.98, .98)
     st = np.stack([out, np.roll(out, int(0.012 * sr))], 1)
     pcm = (st * 32767).astype(np.int16)
     with wave.open(path, 'wb') as w:
@@ -98,7 +119,7 @@ async def main():
     with open(f'{WORK}/parts/list.txt', 'w') as f: f.writelines(f"file '{x}'\n" for x in parts)
     total = sum(s['length'] for s in sc)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', f'{WORK}/parts/list.txt', '-c', 'copy', f'{WORK}/silent.mp4'], check=True)
-    music(total, f'{WORK}/music.wav')
+    music(total, f'{WORK}/music.wav', sfx(sc))
     out = os.path.join(ROOT, 'docs', 'media', 'yuki-film.mp4'); tmp = out.replace('.mp4', '.part.mp4')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{WORK}/silent.mp4', '-i', f'{WORK}/music.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', tmp], check=True)
     os.replace(tmp, out); print(out)
