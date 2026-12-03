@@ -1,4 +1,3 @@
-// Tiny typed-by-convention event bus. Event names: 'win:open', 'win:close', 'win:focus', 'win:change', 'lock', 'unlock'.
 export function createBus() {
   const map = new Map();
   return {

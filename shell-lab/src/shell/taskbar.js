@@ -1,12 +1,9 @@
-// Taskbar (the Rail, v2): YUKI button · Space switcher ‖ apps ‖ tray · clock · notifications.
-// Plus the Quick Panel and the Spaces popover that hang from it. Device data comes only from real browser APIs.
 import { $, esc, hhmm, clockText, roving } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { trapFocus, announce } from '../core/a11y.js';
 
 const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 45 L47 19" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>';
 
-/** Real device state the browser exposes (never invented). */
 export function createDeviceState() {
   const state = { online: navigator.onLine, battery: null, net: navigator.connection?.effectiveType ?? null };
   const subs = new Set();
@@ -21,7 +18,6 @@ export function createDeviceState() {
   return { get: () => state, subscribe: f => (subs.add(f), f(state), () => subs.delete(f)) };
 }
 
-/** Small helper for anchored popovers with focus trap + outside click. */
 function popover(node, trigger, render) {
   let release = null;
   const isOpen = () => !node.hidden;
@@ -50,7 +46,6 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
   const syncRoving = roving(node, 'button', { orientation: 'horizontal' });
   const appsNode = $('#tapps', node);
 
-  // ---- apps ----
   function renderApps() {
     const pinned = store.get('pinned').filter(id => apps[id]);
     const here = wm.visible().map(w => w.app).filter(id => !pinned.includes(id));
@@ -82,7 +77,6 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
   };
   appsNode.addEventListener('contextmenu', e => { const b = e.target.closest('[data-app]'); if (!b) return; e.preventDefault(); appMenu(b, e.clientX, e.clientY); });
   appsNode.addEventListener('keydown', e => { const b = e.target.closest('[data-app]'); if (b && ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu')) { e.preventDefault(); const r = b.getBoundingClientRect(); appMenu(b, r.left, r.top); } });
-  // drag an app icon to reorder pinned apps (mouse/touch); keyboard users use the context menu to pin/unpin
   let dragId = null;
   appsNode.addEventListener('pointerdown', e => { const b = e.target.closest('[data-app]'); dragId = b && store.get('pinned').includes(b.dataset.app) ? b.dataset.app : null; });
   appsNode.addEventListener('pointerup', e => {
@@ -93,7 +87,6 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
     dragId = null;
   });
 
-  // ---- space switcher ----
   const chips = $('#tspaces', node), spaceBtn = $('#tspmore', node);
   function renderSpaceBtn() {
     const sp = flow.spaces(), cur = flow.current();
@@ -144,7 +137,6 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
     $('#spNew', pops.spaces).onsubmit = e => { e.preventDefault(); try { const id = flow.add(e.target.n.value); spacePop.close(); flow.switchTo(id); } catch (err) { msg.textContent = err.message; e.target.n.focus(); } };
   }
 
-  // ---- tray: status + Quick Panel ----
   const sys = $('#tsys', node);
   function renderSys() {
     const s = device.get(), silent = store.get('notifications.silent');
@@ -185,7 +177,6 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
     vo.onchange = () => import('./notifications.js').then(m => m.testPing(+vo.value));
   }
 
-  // ---- clock + bell ----
   const clock = $('#tclock', node), bell = $('#tbell', node);
   function renderClock() {
     const d = new Date();
@@ -208,7 +199,7 @@ export function mountTaskbar({ node, wm, apps, store, bus, menu, device, notific
   bus.on('notify:change', renderBell);
   store.subscribe(p => { if (p === '*' || p === 'pinned') renderApps(); if (p === '*' || p.startsWith('notifications')) { renderSys(); renderBell(); } if (p === '*' || p.startsWith('flow')) renderSpaceBtn(); if (p.startsWith('quick') || p.startsWith('appearance')) qp.refresh(); });
   device.subscribe(() => { renderSys(); qp.refresh(); });
-  store.subscribe(p => { if (p === '*' || p === 'prefs') setTimeout(renderClock, 0); });   // a new clock format shows at once, not on the next tick
+  store.subscribe(p => { if (p === '*' || p === 'prefs') setTimeout(renderClock, 0); });
   renderClock(); setInterval(renderClock, 1000);
   all();
   return { render: all, qp, spacePop };

@@ -1,4 +1,3 @@
-// Yuki Command — UNVERIFIED. Same providers as shell-lab/src/core/command.js, fed by KRunner over D-Bus.
 import QtQuick
 import QtQuick.Controls
 import org.kde.milou as Milou

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# yuki-windows-apps — one place to set up Windows compatibility. Each step asks first. UNVERIFIED.
 set -euo pipefail
 pick=$(kdialog --title "Windows apps on YUKI" --checklist "What do you want to set up? (each is a Flatpak from Flathub)" \
   bottles "Bottles — run .exe / .msi programs (Wine)" on \

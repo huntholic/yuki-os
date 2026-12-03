@@ -1,4 +1,3 @@
-// Web: address bar, search and saved web apps.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -9,11 +8,9 @@ const QUICK = [
   ['Maps', 'https://maps.google.com'], ['Wikipedia', 'https://www.wikipedia.org'], ['GitHub', 'https://github.com'],
 ];
 
-/** Open a URL in a real browser tab. Returns false when the browser blocked it. */
 export function openExternal(url, ctx) {
-  // Note: with the "noopener" feature window.open always returns null, so detach the opener by hand.
   const w = window.open(url, '_blank');
-  if (w) { try { w.opener = null; } catch { /* cross-origin already */ } return true; }
+  if (w) { try { w.opener = null; } catch {} return true; }
   if (ctx) {
     ctx.toast('Your browser blocked the new tab — link copied instead.', { icon: 'link' });
     ctx.copyText(url);

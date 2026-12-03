@@ -1,4 +1,3 @@
-// YUKI shell lab entry point: wires core services, shell surfaces, providers and apps.
 import { $, hhmm } from './core/dom.js';
 import { createStore } from './core/store.js';
 import { createBus } from './core/bus.js';
@@ -61,22 +60,19 @@ const store = createStore({ key: 'yuki.shell-lab', storage: safeStorage() });
 const bus = createBus();
 const root = document.documentElement;
 
-// ---- files: real private storage (OPFS) with an in-memory fallback ----
 let vfs;
 try { vfs = createVFS(await opfsBackend()); await vfs.ensureHome(); }
 catch { vfs = createVFS(memoryBackend()); }
 if (!store.get('vfsSeeded') || !vfs.persistent) { try { await seedHome(vfs); store.set('vfsSeeded', true); } catch (e) { console.error('[yuki] seeding failed', e); } }
 const index = createFileIndex({ vfs, store });
 
-// ---- services ----
 const menu = createContextMenu($('#ctx'));
 const dialogs = createDialogs($('#dialog'));
 const toast = createToaster($('#toasts'));
 const shortcuts = createShortcuts();
 const device = createDeviceState();
-/** @type {any} */ let wm, flow, widgets, notifications;
+ let wm, flow, widgets, notifications;
 const ctx = { store, bus, toast, shortcuts, resolved: () => resolved, openApp: (id, arg) => wm.open(id, arg) };
-// typed prefs (keys contain dots, so they get their own helpers) and small lists
 ctx.pref = k => store.get('prefs')[k];
 ctx.setPrefs = obj => store.set('prefs', { ...store.get('prefs'), ...Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, coerce(k, v)])) });
 ctx.setPref = (k, v) => ctx.setPrefs({ [k]: v });
@@ -94,7 +90,6 @@ wm = createWM({ layer: $('#wins'), ghost: $('#ghost'), store, bus, apps, menu, g
 flow = createFlow({ store, wm, bus, apps, desk: $('#wins') });
 notifications = createNotifications({ store, bus, toasts: $('#toasts'), center: $('#nc'), openApp: ctx.openApp });
 Object.assign(ctx, { flow, notifications, wm });
-/** Open any file with the right app. */
 ctx.openFile = path => {
   const t = typeOf(path), P = store.get('prefs');
   if (['docx', 'doc', 'odt', 'rtf'].includes(extOf(path))) return extOf(path) === 'docx' ? wm.open('write', path) : toast('Write opens .docx — save it as .docx first.', { icon: 'info' });
@@ -111,7 +106,6 @@ ctx.openFile = path => {
   toast('No app in this build opens this kind of file yet — preview it in Files.', { icon: 'info' });
 };
 
-// ---- theme, wallpaper, night light, brightness ----
 let resolved, wallKey = '';
 function applyAll() {
   resolved = resolveTheme(store.get(), readEnv());
@@ -133,7 +127,6 @@ function applyAll() {
     }
   }
 }
-// Custom wallpaper: the picture lives in YUKI files (Pictures/Wallpapers); only its path is in settings.
 let customUrl = { path: '', url: '' };
 async function paintCustom(ap, key) {
   try {
@@ -152,7 +145,6 @@ async function paintCustom(ap, key) {
   }
 }
 const WALL_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif', 'bmp'];
-/** Use a picture as the wallpaper. Accepts a File/Blob (copied into Pictures/Wallpapers) or a YUKI path. */
 async function setCustomWallpaper(src, name, { quiet = false } = {}) {
   let path = src;
   if (typeof src !== 'string') {
@@ -172,12 +164,11 @@ async function setCustomWallpaper(src, name, { quiet = false } = {}) {
 }
 applyAll();
 watchEnv(applyAll);
-setInterval(() => { if ((flow.current().wall || store.get('appearance.wallpaper')) === 'enso-clock') applyAll(); }, 60000);   // the Ensō Clock grows every 5 minutes
+setInterval(() => { if ((flow.current().wall || store.get('appearance.wallpaper')) === 'enso-clock') applyAll(); }, 60000);
 store.subscribe(p => { if (p === '*' || /^(appearance|accessibility|quick|notifications\.silent|flow)/.test(p)) applyAll(); });
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(applyAll, 150); });
 const setNight = on => { store.set('quick.nightLight', on); announce(on ? 'Night light on' : 'Night light off'); };
 
-// ---- lock ----
 let firstUnlock = true;
 const lockUI = createLock({
   node: $('#lock'), store, device, glance: () => live?.glance() ?? '',
@@ -194,11 +185,9 @@ const lockUI = createLock({
   },
 });
 
-// ---- widgets ----
 widgets = createWidgets({ layer: $('#widgets'), store, flow, device, notifications, bus, menu });
 ctx.widgets = widgets;
 
-// ---- clipboard history (copies made inside YUKI only) ----
 function remember(text) {
   if (!store.get('clipboardOn') || !text?.trim()) return;
   const t = text.trim().slice(0, 500);
@@ -213,15 +202,13 @@ async function copyText(text, label = 'Copied') {
 
 ctx.copyText = (t, l) => copyText(t, l);
 ctx.setWallpaper = setCustomWallpaper;
-// ---- timers ----
 ctx.startTimer = o => startTimer(o);
 function startTimer({ ms, label }) {
-  if (live) return live.startTimer({ ms, label });   // timers live in the Yuki Pill
+  if (live) return live.startTimer({ ms, label });
   setTimeout(() => notifications.post({ app: 'timers', priority: 'urgent', title: `${label} — time's up`, body: `${fmtDuration(ms)} timer finished.` }), ms);
   toast(`${label} set for ${fmtDuration(ms)}`, { icon: 'clock' });
 }
 
-// ---- workflows (quick, multi-step, reversible) ----
 const BUILTIN = [
   { id: 'wf-focus', title: 'Focus session (25 min)', subtitle: 'Study space · Silent · timer', keywords: 'focus pomodoro study deep work', run: () => { flow.switchTo('study'); store.set('notifications.silent', true); startTimer({ ms: 25 * 60000, label: 'Focus session' }); } },
   { id: 'wf-work', title: 'Start work', subtitle: 'Work space · notifications on', keywords: 'work begin morning', run: () => { flow.switchTo('work'); store.set('notifications.silent', false); } },
@@ -241,7 +228,6 @@ ctx.runWorkflow = async id => {
   toast(r.ok ? `“${w.name}” done` : `“${w.name}” stopped: ${r.error}`, { icon: 'workflow' });
 };
 
-// ---- 0.6 actions ----
 let power = null, sig = null, live = null;
 const extraActions = () => !power ? [] : [
   { id: 'a-scratch', group: 'Actions', title: 'Scratchpad', subtitle: 'Alt X · a note one key away', icon: 'edit', keywords: 'scratch pad quick note jot', run: () => live.scratch(true) },
@@ -263,7 +249,6 @@ const extraActions = () => !power ? [] : [
   { id: 'a-optimise', group: 'Actions', title: 'Optimise with Yuki Care', subtitle: 'Storage, duplicates, speed', icon: 'gauge', keywords: 'optimise optimize clean speed up junk cleaner care boost', run: () => wm.open('care') },
 ];
 
-// ---- Yuki Command providers ----
 const P = {
   apps: () => [...Object.entries(apps).map(([id, a]) => ({ id: 'app-' + id, group: 'Apps', title: a.name, subtitle: 'App', icon: a.icon, keywords: id + (id === 'web' ? ' browser internet google chrome firefox' : id === 'software' ? ' store install download flathub apps microsoft store' : id === 'machines' ? ' virtual machine vm virtualbox vmware windows linux os boot' : ''), suggest: true, run: () => wm.open(id) })),
     ...store.get('webapps').map(w => ({ id: 'wa-' + w.id, group: 'Apps', title: w.name, subtitle: 'Web app · ' + hostOf(w.url), icon: 'globe', keywords: 'web ' + hostOf(w.url), run: () => openExternal(w.url, ctx) }))],
@@ -298,7 +283,7 @@ const P = {
 };
 const answers = q => {
   const out = [];
-  if (looksLikeMath(q)) { try { const v = format(evaluate(q)); out.push({ id: 'calc', group: 'Answer', title: `= ${v}`, subtitle: 'Enter to copy', icon: 'calc', run: () => copyText(v.replace(/,/g, ''), 'Copied') }); } catch { /* not maths after all */ } }
+  if (looksLikeMath(q)) { try { const v = format(evaluate(q)); out.push({ id: 'calc', group: 'Answer', title: `= ${v}`, subtitle: 'Enter to copy', icon: 'calc', run: () => copyText(v.replace(/,/g, ''), 'Copied') }); } catch {} }
   const c = convert(q); if (c) { const t = formatConversion(c); out.push({ id: 'conv', group: 'Answer', title: t, subtitle: 'Enter to copy', icon: 'ruler', run: () => copyText(t, 'Copied') }); }
   const tm = parseTimer(q); if (tm) out.push({ id: 'timer', group: 'Answer', title: `${tm.label}: ${fmtDuration(tm.ms)}`, subtitle: 'Start timer', icon: 'clock', run: () => startTimer(tm) });
   if (q.trim().length >= 2) {
@@ -342,7 +327,6 @@ const command = createCommand({
   onRun: item => { if (item.id && !['calc', 'conv', 'timer', 'web-open', 'web-search'].includes(item.id) && !/^(ans-|cap-|store-)/.test(item.id) && !item.id.startsWith('clip-')) store.set('recent', [{ id: item.id }, ...store.get('recent').filter(r => r.id !== item.id)].slice(0, 8)); },
 });
 
-// ---- taskbar ----
 const tb = mountTaskbar({
   node: $('#taskbar'), wm, apps, store, bus, menu, device, notifications, flow,
   openCommand: () => command.open(), openApp: ctx.openApp, lock: () => lockUI.lock(), toast, setNight,
@@ -352,7 +336,6 @@ const tb = mountTaskbar({
 attachTooltips(document.body);
 enableLongPress(document.body);
 
-// ---- desktop context menu ----
 $('#desk').addEventListener('contextmenu', e => {
   if (e.defaultPrevented || !e.target.isConnected || e.target.closest('.win,.wd,#taskbar')) return;
   e.preventDefault();
@@ -366,7 +349,6 @@ $('#desk').addEventListener('contextmenu', e => {
   ], e.clientX, e.clientY, { label: 'Desktop menu' });
 });
 
-// ---- shortcuts ----
 const S = shortcuts;
 S.add('Mod+K', 'Open Yuki Command', () => command.open(), 'General');
 S.add('Alt+Space', 'Open Yuki Command', () => command.open(), 'General');
@@ -435,7 +417,6 @@ addEventListener('keydown', e => {
   shortcuts.handle(e);
 });
 
-// ---- 0.6 shell features ----
 Object.assign(ctx, { lock: () => lockUI.lock(), locked: () => lockUI.locked(), setRecording: on => document.body.classList.toggle('recording', on) });
 power = createPower(ctx);
 sig = createSignature(ctx);
@@ -445,9 +426,7 @@ startLive(ctx);
 Object.assign(ctx, { scratch: live.scratch, undoLast: live.undoLast });
 Object.assign(ctx, { say: power.say, sound: power.sound, focus: power.focus, longTasks: power.longTasks, boost: power.boost, perfHud: power.perfHud, captureScreen: () => captureScreen(ctx) });
 
-// ---- start ----
 lockUI.lock();
 runBoot($('#boot'), { reduced: resolved.motion === 'reduced' }).then(() => $('#lkGo')?.focus());
 
-// Read-only handle for automated UI tests.
 window.__yuki = Object.freeze({ store, wm, lock: lockUI, command, flow, notifications, widgets, taskbar: tb, vfs, index, power, ctx, version: '1.0.0' });

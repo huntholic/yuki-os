@@ -1,4 +1,3 @@
-// Yuki Files — real files in the browser's private storage (OPFS), Memory Lane search, tabs, trash, previews.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -45,7 +44,6 @@ export function filesApp(ctx) {
       const listEl = $('#fList', body), prev = $('#fPrev', body);
       const hist = [];
 
-      // ---------- tabs ----------
       function drawTabs() {
         $('.ftabs', body).innerHTML = tabs.map((t, i) => `<div class="ftab" role="presentation"><button role="tab" aria-selected="${i === ti}" data-tab="${i}">${esc(t.q ? 'Search: ' + t.q : t.path === 'recent' ? 'Recent' : t.path === 'trash' ? 'Trash' : t.path === '/' ? 'Home' : basename(t.path))}</button>${tabs.length > 1 ? `<button class="ibtn" data-close="${i}" aria-label="Close tab">${ic('x')}</button>` : ''}</div>`).join('') + `<button class="ibtn" id="fTabNew" aria-label="New tab">${ic('plus')}</button>`;
         $$('[data-tab]', body).forEach(b => (b.onclick = () => { ti = +b.dataset.tab; sel = null; load(); }));
@@ -54,7 +52,6 @@ export function filesApp(ctx) {
       }
       function go(path) { multi.clear(); hist.push({ ...tab() }); tab().path = path; tab().q = ''; $('#fq', body).value = ''; sel = null; load(); }
 
-      // ---------- data ----------
       async function rows() {
         const t = tab();
         if (t.q) return index.search(t.q).results.map(e => ({ ...e }));
@@ -73,7 +70,6 @@ export function filesApp(ctx) {
         try { r = await rows(); } catch (e) { listEl.innerHTML = `<div class="empty"><b>Can’t open this folder.</b><span>${esc(e.message)}</span></div>`; return; }
         if (filter !== 'all') r = r.filter(x => x.type === filter);
         if (!t.q || t.path) { const s = sorters[sortBy]; r.sort((a, b) => (a.kind === 'dir') !== (b.kind === 'dir') ? (a.kind === 'dir' ? -1 : 1) : s(a, b) * sortDir); }
-        if (t.q) r = r; // Memory Lane already ranked
         lastRows = r;
         draw();
         chips();
@@ -100,12 +96,11 @@ export function filesApp(ctx) {
       }
       async function storage() {
         const u = await vfs.usage(); let q = '';
-        try { const e = await navigator.storage.estimate(); if (e.quota) q = ` of ${fmtSize(e.quota)} available to this site`; } catch { /* not supported */ }
+        try { const e = await navigator.storage.estimate(); if (e.quota) q = ` of ${fmtSize(e.quota)} available to this site`; } catch {}
         $('#fStore', body).innerHTML = `<div class="label" style="padding:14px 10px 6px">Storage</div><div style="padding:0 10px;font-size:var(--t-xs)" class="faint">${u.files} files · ${fmtSize(u.bytes)}${q}</div>
           <div style="padding:6px 10px 0"><span class="tag" title="Files live in this browser's private storage (OPFS)">${ic('shield')} ${vfs.persistent ? 'Private storage · read & write' : 'Temporary (storage blocked)'}</span></div>`;
       }
 
-      // ---------- render ----------
       function draw() {
         const t = tab(), trash = t.path === 'trash' && !t.q;
         if (!lastRows.length) {
@@ -159,7 +154,6 @@ export function filesApp(ctx) {
         $('#pDl', prev)?.addEventListener('click', async () => { const a = document.createElement('a'); const u = URL.createObjectURL(await vfs.readBlob(f.path)); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); toast('If nothing downloaded, your browser blocked downloads here.', { icon: 'download' }); });
       }
 
-      // ---------- actions ----------
       const rowAt = i => lastRows[+i];
       function open(f) {
         if (!f) return;
@@ -201,11 +195,10 @@ export function filesApp(ctx) {
         for (const f of list) {
           const ext = f.kind === 'dir' ? '' : extOf(f.name), num = String(i++).padStart(digits, '0');
           const name = (pat.includes('#') ? pat.replace(/#+/, num) : `${pat} ${num}`) + (ext ? '.' + ext : '');
-          try { await vfs.rename(f.path, name); done++; } catch { /* skip clashes */ }
+          try { await vfs.rename(f.path, name); done++; } catch {}
         }
         multi.clear(); sel = null; toast(`${done} of ${list.length} renamed`, { icon: 'edit' }); load();
       }
-      // Quick Look — Space shows a big preview; Space or Esc closes, arrows move
       let ql = null;
       async function quickLook(f) {
         if (!f || f.kind === 'dir' || !f.path.startsWith('/') ) return;
@@ -270,7 +263,6 @@ export function filesApp(ctx) {
         else if ((e.key === 'Delete' || e.key === 'Backspace') && f && tab().path !== 'trash') { e.preventDefault(); trash(f); }
         else if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { if (f) { e.preventDefault(); const r = listEl.querySelector('[aria-selected=true]').getBoundingClientRect(); itemMenu(f, r.left + 30, r.bottom); } }
       });
-      // drag rows onto places to move; drop OS files to upload
       listEl.addEventListener('dragstart', e => { const r = e.target.closest('[data-i]'); if (r) e.dataTransfer.setData('text/yuki-path', rowAt(r.dataset.i).path); });
       body.addEventListener('dragover', e => { if (e.target.closest('[data-drop], .fbody')) { e.preventDefault(); e.target.closest('[data-drop], .fbody').classList.add('dropping'); } });
       body.addEventListener('dragleave', e => e.target.closest?.('[data-drop], .fbody')?.classList.remove('dropping'));

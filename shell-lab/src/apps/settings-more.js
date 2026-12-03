@@ -1,4 +1,3 @@
-// Settings pages for 0.6: built from a small declarative list so every control is real, named and keyboard-usable.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -63,7 +62,6 @@ function row(r, ctx) {
   return '';
 }
 
-/** Render a list of rows and wire them. */
 export function prefRows(host, ctx, rows) {
   host.insertAdjacentHTML('beforeend', rows.map(r => row(r, ctx)).join(''));
   $$('[data-pref]', host).forEach(b => (b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; ctx.setPref(b.dataset.pref, on); b.setAttribute('aria-checked', String(on)); announce(`${b.closest('.setrow').querySelector('b').textContent} ${on ? 'on' : 'off'}`); }));
@@ -155,7 +153,7 @@ function backup(main, ctx) {
       for (const part of parts) { p += '/' + part; await ctx.vfs.mkdir(p).catch(() => {}); }
       await ctx.vfs.write(x.path, new Blob([Uint8Array.from(atob(x.data), c => c.charCodeAt(0))]), { overwrite: true }).catch(() => {});
     }
-    try { localStorage.setItem('yuki.shell-lab', JSON.stringify({ ...data.settings, vfsSeeded: true })); } catch { /* storage blocked */ }
+    try { localStorage.setItem('yuki.shell-lab', JSON.stringify({ ...data.settings, vfsSeeded: true })); } catch {}
     ctx.toast('Restored — restarting…', { icon: 'check' }); setTimeout(() => location.reload(), 900);
   };
 }

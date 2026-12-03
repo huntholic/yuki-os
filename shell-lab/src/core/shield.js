@@ -1,18 +1,9 @@
-// Shield scanning rules. They catch the usual tricks:
-// disguised programs, hidden-extension names, macro documents, and the industry-standard EICAR test file.
-// It is not a signature antivirus — in YUKI OS, ClamAV does that part.
 export const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
 const RUNNABLE = ['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'vbs', 'vbe', 'jse', 'wsf', 'wsh', 'ps1', 'hta', 'jar', 'lnk', 'reg', 'cpl', 'apk', 'appimage', 'sh', 'run', 'deb', 'rpm', 'msix', 'appx'];
 const DOCLIKE = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png', 'gif', 'txt', 'mp3', 'mp4', 'zip', 'rar', 'csv'];
 const MACRO = ['docm', 'xlsm', 'pptm', 'dotm', 'xltm', 'xlam', 'ppsm'];
 const exts = name => name.toLowerCase().split('.').slice(1);
 
-/**
- * @param {string} path
- * @param {Uint8Array} head first bytes of the file (up to 4 KB)
- * @param {{downloads?:boolean}} [where]
- * @returns {{level:'danger'|'warn', kind:string, why:string}[]}
- */
 export function inspect(path, head = new Uint8Array(), where = {}) {
   const name = path.split('/').pop(), e = exts(name), last = e.at(-1) || '', out = [];
   const ascii = new TextDecoder('latin1').decode(head.subarray(0, 4096));
@@ -27,7 +18,6 @@ export function inspect(path, head = new Uint8Array(), where = {}) {
   return out;
 }
 
-/** Protection score from simple facts (0–100) and the list of things to fix, worst first. */
 export function score(facts) {
   const items = [
     ['pin', facts.pin, 20, 'Turn on a PIN for the lock screen', 'security'],

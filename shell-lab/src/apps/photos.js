@@ -1,5 +1,3 @@
-// Photos: every picture in your files, a viewer with zoom and slideshow, and a non-destructive editor
-// (rotate, flip, crop, light, contrast, black & white, ink — a manga line-art filter). Saves a copy.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';

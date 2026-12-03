@@ -1,10 +1,8 @@
-// YUKI signatures: Panel Mode, Zen Mode and the Shelf.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
 import { basename, typeOf } from '../core/vfs.js';
 
-/** Panel layouts for a manga page. */
 export function panels(n, a, g = 14) {
   const X = a.x + g, Y = a.y + g, W = a.w - 2 * g, H = a.h - 2 * g;
   const R = (x, y, w, h) => ({ x: Math.round(X + x * W), y: Math.round(Y + y * H), w: Math.round(w * W - (x + w < 1 ? g : 0)), h: Math.round(h * H - (y + h < 1 ? g : 0)) });
@@ -24,7 +22,6 @@ export function panels(n, a, g = 14) {
 export function createSignature(ctx) {
   const { wm, store, toast, notifications } = ctx;
 
-  // ---------- Panel Mode: the open windows become a manga page ----------
   let panelOn = false;
   function panelMode(on = !panelOn) {
     const vis = wm.visible().filter(w => !w.min && w.mode !== 'full');
@@ -39,7 +36,6 @@ export function createSignature(ctx) {
     announce(on ? `Panel Mode: ${vis.length} panels` : 'Panel Mode off');
   }
 
-  // ---------- Zen Mode: one window, the Ensō Clock, nothing else ----------
   let zen = null;
   function zenMode(on = !zen) {
     if (on && !zen) {
@@ -56,7 +52,6 @@ export function createSignature(ctx) {
     }
   }
 
-  // ---------- Shelf: park files and text at the screen edge, drag them out later ----------
   const shelf = document.createElement('aside'); shelf.id = 'shelf'; shelf.setAttribute('aria-label', 'Shelf');
   shelf.innerHTML = `<button class="shelftab" id="shTab" aria-expanded="false" aria-controls="shList" aria-label="Shelf" data-tip="Shelf · Alt J">${ic('archive')}<b id="shN"></b></button><div class="shelfbody" id="shList" hidden></div>`;
   document.body.append(shelf);
@@ -88,7 +83,6 @@ export function createSignature(ctx) {
     else if (t) save([...items(), { kind: 'text', v: t.slice(0, 2000) }]);
     toggleShelf(true); announce('Added to Shelf');
   });
-  /** Programmatic add (Files menu / tests). */
   function addToShelf(kind, v) { save([...items().filter(x => x.v !== v), { kind, v }]); drawShelf(); toast('On the Shelf', { icon: 'archive' }); }
   store.subscribe(p => { if (p === 'lists' || p === '*') drawShelf(); });
   drawShelf();

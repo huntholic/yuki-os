@@ -1,6 +1,3 @@
-/* YUKI shell lab — shell surfaces: boot, lock, desktop, status, Rail, windows, overlays. */
-
-/* boot */
 #boot{position:fixed;inset:0;z-index:1000;background:#000;color:#fff;display:grid;place-items:center;transition:opacity .7s var(--ease)}
 #boot.done{opacity:0;pointer-events:none}
 #boot .mark{width:64px;height:64px;display:block;margin:auto}
@@ -13,7 +10,6 @@
 @keyframes fadein{to{opacity:1}}
 @keyframes load{to{width:100%}}
 
-/* lock */
 #lock{position:fixed;inset:0;z-index:900;background:#000;color:#fff;overflow:hidden;transition:transform .7s var(--ease),opacity .7s}
 #lock.away{transform:translateY(-100%);opacity:0;pointer-events:none;visibility:hidden;transition:transform .7s var(--ease),opacity .7s,visibility 0s .7s}
 #lock .art{position:absolute;inset:0;animation:settle 18s ease-out both}
@@ -35,7 +31,6 @@
 #lockA11y[hidden]{display:none}
 @keyframes settle{from{transform:scale(1.06)}to{transform:scale(1)}}
 
-/* desktop */
 #desk{position:fixed;inset:0;overflow:hidden}
 #wp{position:absolute;inset:0;transition:opacity .8s}
 #wp canvas,#wp .img{position:absolute;inset:0;width:100%;height:100%}
@@ -45,10 +40,8 @@
 #wpveil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 40%,transparent 30%,rgba(0,0,0,.5)),linear-gradient(90deg,rgba(0,0,0,.45),transparent 40%),linear-gradient(0deg,rgba(0,0,0,.5),transparent 28%)}
 html[data-theme=light] #wpveil{background:linear-gradient(90deg,rgba(255,255,255,.35),transparent 45%)}
 #wpref{position:absolute;right:14px;bottom:84px;font:11px var(--mono);color:var(--t3);pointer-events:none}
-/* glass chrome */
 .glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 
-/* windows */
 #wins{position:absolute;inset:0;pointer-events:none}
 .win{position:absolute;pointer-events:auto;display:flex;flex-direction:column;background:var(--win);border:1px solid var(--line2);border-radius:var(--r-win);box-shadow:var(--shadow);overflow:hidden;animation:winin var(--d-window) var(--ease)}
 .win.anim{transition:left var(--d-window) var(--ease),top var(--d-window) var(--ease),width var(--d-window) var(--ease),height var(--d-window) var(--ease),border-radius var(--d-window)}
@@ -81,7 +74,6 @@ html[data-theme=light] #wpveil{background:linear-gradient(90deg,rgba(255,255,255
 @keyframes fadeout{to{opacity:0;visibility:hidden}}
 #ghost{position:absolute;z-index:250;border:1px solid var(--t1);border-radius:6px;background:var(--tone);pointer-events:none;display:none;transition:left .15s var(--ease),top .15s var(--ease),width .15s var(--ease),height .15s var(--ease)}
 
-/* overlays */
 .pop{position:fixed;z-index:620;background:var(--win);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow)}
 .pop[hidden]{display:none}
 .pop:not([hidden]){animation:winin .16s var(--ease)}
@@ -101,7 +93,6 @@ html[data-theme=light] #wpveil{background:linear-gradient(90deg,rgba(255,255,255
 .ink-wipe{animation:inkwipe .5s var(--ease) backwards}
 @keyframes inkwipe{from{clip-path:polygon(0 0,0 0,-20% 100%,-20% 100%)}to{clip-path:polygon(0 0,120% 0,100% 100%,-20% 100%)}}
 
-/* app layouts */
 .split{display:grid;grid-template-columns:210px minmax(0,1fr);height:100%}
 .side{border-right:1px solid var(--line);padding:10px 8px;overflow:auto;background:var(--s1)}
 .side .item{min-height:32px}

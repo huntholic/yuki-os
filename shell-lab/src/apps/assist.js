@@ -1,5 +1,3 @@
-// Yuki Assist — optional, local, permission-gated helper. No language model in this build:
-// it understands a fixed set of requests (core/intents.js), asks before acting, and logs every action.
 import { $, esc, hhmm } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -58,7 +56,7 @@ export function assistApp(ctx) {
 
       async function handle(text) {
         say(esc(text), 'me');
-        if (looksLikeMath(text)) { try { return say(`= <b>${esc(format(evaluate(text)))}</b>`); } catch { /* fall through */ } }
+        if (looksLikeMath(text)) { try { return say(`= <b>${esc(format(evaluate(text)))}</b>`); } catch {} }
         const conv = convert(text); if (conv) return say(esc(formatConversion(conv)));
         const it = parseIntent(text, { apps, spaces: flow.spaces(), now: new Date() });
         if (it.scope && !(await ask(it.scope))) return;

@@ -1,4 +1,3 @@
-// Minimal, safe Markdown → HTML for Notes. Escapes first; only a small known subset becomes markup.
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function inline(s) {

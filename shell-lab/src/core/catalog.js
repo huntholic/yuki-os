@@ -1,5 +1,3 @@
-// YUKI Store catalogue: Flathub IDs and official web addresses.
-// fp = Flathub ID (installs in YUKI OS) · web = official web version (works right now, even in the lab)
 const A = (cat, name, dev, desc, fp, web, tags = '') => ({ cat, name, dev, desc, fp, web, tags, id: (fp || name).toLowerCase().replace(/[^a-z0-9]+/g, '-') });
 
 export const CATS = [
@@ -8,7 +6,6 @@ export const CATS = [
 ];
 
 export const APPS = [
-  // Chat
   A('Chat', 'Discord', 'Discord Inc.', 'Voice, video and text for friends and communities.', 'com.discordapp.Discord', 'https://discord.com/app', 'gaming voice server'),
   A('Chat', 'WhatsApp', 'Meta', 'Chat and calls from your phone, on the big screen.', null, 'https://web.whatsapp.com', 'message phone'),
   A('Chat', 'Telegram', 'Telegram FZ-LLC', 'Fast messaging that syncs across all your devices.', 'org.telegram.desktop', 'https://web.telegram.org', 'message'),
@@ -21,7 +18,6 @@ export const APPS = [
   A('Chat', 'Gmail', 'Google', 'Google email.', null, 'https://mail.google.com', 'mail'),
   A('Chat', 'Outlook', 'Microsoft', 'Microsoft email and calendar.', null, 'https://outlook.live.com', 'mail calendar office'),
   A('Chat', 'Instagram', 'Meta', 'Photos, reels and DMs.', null, 'https://www.instagram.com', 'social'),
-  // Browsers
   A('Browsers', 'Firefox', 'Mozilla', 'Fast, private browser. Comes with YUKI OS.', 'org.mozilla.firefox', null, 'web internet'),
   A('Browsers', 'Google Chrome', 'Google', 'Google’s browser, with your Google sign-in and sync.', 'com.google.Chrome', null, 'web internet'),
   A('Browsers', 'Microsoft Edge', 'Microsoft', 'Microsoft’s browser.', 'com.microsoft.Edge', null, 'web internet'),
@@ -29,7 +25,6 @@ export const APPS = [
   A('Browsers', 'Opera', 'Opera', 'Browser with a built-in VPN and sidebar.', 'com.opera.Opera', null, 'web'),
   A('Browsers', 'Zen Browser', 'Zen Team', 'Calm, Firefox-based browser with vertical tabs.', 'app.zen_browser.zen', null, 'web'),
   A('Browsers', 'Chromium', 'The Chromium Project', 'The open-source base of Chrome.', 'org.chromium.Chromium', null, 'web'),
-  // Work
   A('Work', 'Microsoft 365', 'Microsoft', 'Word, Excel and PowerPoint in the browser, with OneDrive.', null, 'https://www.office.com', 'word excel powerpoint office'),
   A('Work', 'Google Docs', 'Google', 'Docs, Sheets and Slides that you edit together.', null, 'https://docs.google.com', 'office word excel'),
   A('Work', 'LibreOffice', 'The Document Foundation', 'Full office suite. Opens Word, Excel and PowerPoint files.', 'org.libreoffice.LibreOffice', null, 'word excel powerpoint office'),
@@ -42,7 +37,6 @@ export const APPS = [
   A('Work', 'Okular', 'KDE', 'Read and annotate PDFs.', 'org.kde.okular', null, 'pdf reader'),
   A('Work', 'AnyDesk', 'AnyDesk Software', 'Remote desktop to help or get help.', 'com.anydesk.Anydesk', null, 'remote'),
   A('Work', 'Remmina', 'Remmina', 'Connect to Windows PCs over RDP, and to VNC and SSH.', 'org.remmina.Remmina', null, 'remote rdp windows'),
-  // Code
   A('Code', 'Visual Studio Code', 'Microsoft', 'The code editor most developers use.', 'com.visualstudio.code', 'https://vscode.dev', 'editor ide'),
   A('Code', 'IntelliJ IDEA Community', 'JetBrains', 'Java and Kotlin IDE.', 'com.jetbrains.IntelliJ-IDEA-Community', null, 'ide java'),
   A('Code', 'PyCharm Community', 'JetBrains', 'Python IDE.', 'com.jetbrains.PyCharm-Community', null, 'ide python'),
@@ -50,7 +44,6 @@ export const APPS = [
   A('Code', 'Postman', 'Postman', 'Build and test APIs.', 'com.getpostman.Postman', 'https://web.postman.co', 'api'),
   A('Code', 'Godot Engine', 'Godot Foundation', 'Make 2D and 3D games.', 'org.godotengine.Godot', null, 'game engine'),
   A('Code', 'GitHub', 'GitHub', 'Your repositories, issues and pull requests.', null, 'https://github.com', 'git'),
-  // Media
   A('Media', 'Spotify', 'Spotify AB', 'Music and podcasts.', 'com.spotify.Client', 'https://open.spotify.com', 'music'),
   A('Media', 'YouTube', 'Google', 'Videos.', null, 'https://www.youtube.com', 'video'),
   A('Media', 'YouTube Music', 'Google', 'Music from YouTube.', null, 'https://music.youtube.com', 'music'),
@@ -67,7 +60,6 @@ export const APPS = [
   A('Media', 'HandBrake', 'HandBrake Team', 'Convert and compress videos.', 'fr.handbrake.ghb', null, 'convert video'),
   A('Media', 'Audacity', 'Audacity Team', 'Record and edit audio.', 'org.audacityteam.Audacity', null, 'audio'),
   A('Media', 'LMMS', 'LMMS', 'Make music with beats and synths.', 'io.lmms.LMMS', null, 'music production'),
-  // Create
   A('Create', 'Photopea', 'Photopea', 'Photoshop-style editor that opens PSD files.', null, 'https://www.photopea.com', 'photoshop photo psd'),
   A('Create', 'Figma', 'Figma', 'Design interfaces together.', null, 'https://www.figma.com', 'design ui'),
   A('Create', 'GIMP', 'GIMP Team', 'Powerful photo editing.', 'org.gimp.GIMP', null, 'photoshop photo'),
@@ -78,7 +70,6 @@ export const APPS = [
   A('Create', 'Pinta', 'Pinta Project', 'Simple drawing, like Paint.NET.', 'com.github.PintaProject.Pinta', null, 'paint'),
   A('Create', 'Upscayl', 'Upscayl', 'Make small images bigger and sharper with AI, on your PC.', 'org.upscayl.Upscayl', null, 'ai image'),
   A('Create', 'Excalidraw', 'Excalidraw', 'Hand-drawn style diagrams.', null, 'https://excalidraw.com', 'whiteboard diagram'),
-  // Games
   A('Games', 'Steam', 'Valve', 'Your games. Windows games run with Proton.', 'com.valvesoftware.Steam', null, 'games proton'),
   A('Games', 'Heroic Games Launcher', 'Heroic', 'Epic Games, GOG and Amazon games.', 'com.heroicgameslauncher.hgl', null, 'epic gog'),
   A('Games', 'Lutris', 'Lutris', 'One library for games from every store.', 'net.lutris.Lutris', null, 'battle.net ea ubisoft'),
@@ -88,17 +79,14 @@ export const APPS = [
   A('Games', 'ProtonUp-Qt', 'DavidoTek', 'Install newer Proton versions for tricky games.', 'net.davidotek.pupgui2', null, 'proton'),
   A('Games', 'Xbox Cloud Gaming', 'Microsoft', 'Play Xbox and PC games in the browser (Game Pass Ultimate).', null, 'https://www.xbox.com/play', 'cloud fortnite'),
   A('Games', 'GeForce NOW', 'NVIDIA', 'Stream games you own on Steam, Epic and more.', null, 'https://play.geforcenow.com', 'cloud fortnite valorant'),
-  // Windows
   A('Windows', 'Bottles', 'Bottles Contributors', 'Run Windows .exe programs. Each app gets its own safe space.', 'com.usebottles.bottles', null, 'wine exe windows'),
   A('Windows', 'GNOME Boxes', 'GNOME', 'A full Windows PC in a window — for apps nothing else runs. Needs your Windows licence.', 'org.gnome.Boxes', null, 'vm virtual machine windows'),
   A('Windows', 'Lutris', 'Lutris', 'Installers for Windows games from Battle.net, EA and Ubisoft.', 'net.lutris.Lutris', null, 'wine games'),
   A('Windows', 'Heroic Games Launcher', 'Heroic', 'Epic and GOG Windows games, set up for you.', 'com.heroicgameslauncher.hgl', null, 'wine games'),
-  // AI
   A('AI', 'Claude', 'Anthropic', 'AI assistant for writing, code and research.', null, 'https://claude.ai', 'ai chat'),
   A('AI', 'ChatGPT', 'OpenAI', 'AI assistant.', null, 'https://chatgpt.com', 'ai chat'),
   A('AI', 'Gemini', 'Google', 'AI assistant.', null, 'https://gemini.google.com', 'ai chat'),
   A('AI', 'Alpaca', 'Jeffser', 'Run AI models offline, on your own PC.', 'com.jeffser.Alpaca', null, 'ai local ollama'),
-  // Utilities
   A('Utilities', 'qBittorrent', 'qBittorrent', 'Torrent client without ads.', 'org.qbittorrent.qBittorrent', null, 'download'),
   A('Utilities', 'LocalSend', 'LocalSend', 'Send files to phones and PCs nearby — like AirDrop.', 'org.localsend.localsend_app', null, 'share airdrop'),
   A('Utilities', 'Mission Center', 'Mission Center', 'Task Manager: CPU, GPU, memory and apps.', 'io.missioncenter.MissionCenter', null, 'task manager'),
@@ -106,12 +94,10 @@ export const APPS = [
   A('Utilities', 'PeaZip', 'Giorgio Tani', 'Open zip, rar and 7z files.', 'io.github.peazip.PeaZip', null, 'rar 7z zip'),
   A('Utilities', 'Google Drive', 'Google', 'Your files in Google’s cloud.', null, 'https://drive.google.com', 'cloud files'),
   A('Utilities', 'OneDrive', 'Microsoft', 'Your files in Microsoft’s cloud.', null, 'https://onedrive.live.com', 'cloud files'),
-  // Security
   A('Security', 'Bitwarden', 'Bitwarden', 'Password manager that syncs everywhere.', 'com.bitwarden.desktop', 'https://vault.bitwarden.com', 'password'),
   A('Security', 'KeePassXC', 'KeePassXC Team', 'Offline password manager.', 'org.keepassxc.KeePassXC', null, 'password'),
   A('Security', 'Proton VPN', 'Proton AG', 'VPN from the makers of Proton Mail.', 'com.protonvpn.www', null, 'vpn'),
   A('Security', 'Proton Mail', 'Proton AG', 'Encrypted email.', null, 'https://mail.proton.me', 'mail private'),
-  // ---- more apps (1.0) ----
   A('Chat', 'Element', 'Element', 'Secure, decentralised chat (Matrix).', 'im.riot.Riot', 'https://app.element.io', 'matrix'),
   A('Chat', 'Vesktop', 'Vencord', 'Discord with screen-share audio that works on Linux (community).', 'dev.vencord.Vesktop', null, 'discord'),
   A('Chat', 'Ferdium', 'Ferdium', 'All your chat and mail web apps in one window.', 'org.ferdium.Ferdium', null, 'all in one'),
@@ -228,7 +214,6 @@ export const APPS = [
   A('Security', 'Ente Auth', 'Ente', 'Two-factor codes with encrypted backup.', 'io.ente.auth', null, '2fa otp'),
   A('Security', 'Authenticator', 'Bilal Elmoussaoui', 'Two-factor codes.', 'com.belmoussaoui.Authenticator', null, '2fa otp'),
   A('Security', 'Cryptomator', 'Skymatic', 'Encrypt files before they go to the cloud.', 'org.cryptomator.Cryptomator', null, 'encrypt'),
-  // ---- 1.0: more apps, every Flathub ID checked against flathub.org/api/v2/appstream ----
   A('Chat', 'Fractal', 'GNOME', 'Matrix chat, GNOME style.', 'org.gnome.Fractal', null, 'matrix'),
   A('Chat', 'Delta Chat', 'Delta Chat', 'Encrypted chat that works over email.', 'chat.delta.desktop', null, 'email chat'),
   A('Chat', 'Halloy', 'Halloy', 'IRC client.', 'org.squidowl.halloy', null, 'irc'),
@@ -532,7 +517,7 @@ export const FEATURED = ['com-discordapp-discord', 'com-valvesoftware-steam', 'c
 export function search(q, cat = 'All') {
   const t = q.trim().toLowerCase();
   return APPS.filter(a => (cat === 'All' || a.cat === cat) && (!t || `${a.name} ${a.dev} ${a.desc} ${a.cat} ${a.tags} ${a.fp || ''}`.toLowerCase().includes(t)))
-    .filter((a, i, all) => all.findIndex(b => b.id === a.id) === i)   // same app listed under two shelves shows once
+    .filter((a, i, all) => all.findIndex(b => b.id === a.id) === i)
     .sort((a, b) => !t ? 0 : (b.name.toLowerCase().startsWith(t) - a.name.toLowerCase().startsWith(t)));
 }
 export const byId = id => APPS.find(a => a.id === id);

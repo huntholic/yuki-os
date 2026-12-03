@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# yuki-shield — YUKI Shield on the real system. UNVERIFIED on hardware.
-# ClamAV for virus signatures, plus a status of the protections YUKI keeps on: firewall, SELinux, signed image updates.
 set -euo pipefail
 QDIR="${XDG_DATA_HOME:-$HOME/.local/share}/yuki/quarantine"; mkdir -p "$QDIR"; chmod 700 "$QDIR"
 case "${1:-status}" in
@@ -11,7 +9,6 @@ case "${1:-status}" in
     printf 'System:     %s\n' "$(bootc status --format=humanreadable 2>/dev/null | awk '/Booted/{print; exit}' || echo unknown)" ;;
   scan)
     target="${2:-$HOME}"
-    # --move only ever moves into YUKI's quarantine folder; nothing is deleted.
     clamscan --recursive --infected --move="$QDIR" --exclude-dir="^$QDIR" "$target" || true
     echo "Quarantine: $QDIR" ;;
   restore)

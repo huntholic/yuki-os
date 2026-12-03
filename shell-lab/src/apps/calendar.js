@@ -1,4 +1,3 @@
-// Yuki Calendar + Yuki Tasks. Events live in the store; tasks live in each space (Yuki Flow).
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';

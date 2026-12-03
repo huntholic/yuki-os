@@ -23,7 +23,7 @@ test('sheets: formulas, ranges, functions and errors', () => {
   const v = evaluate({ A1: '10', A2: '20', A3: '=A1+A2*2', B1: '=SUM(A1:A3)', B2: '=AVERAGE(A1:A2)', B3: '=IF(B1>50,"big","small")', C1: '=A1/0', C2: '=C3', C3: '=C2', C4: '=FOO(1)', C5: '="Hi "&UPPER("yuki")', C6: '=ROUND(2/3,2)', C7: '=SUMIF(A1:A3,">15")', C8: '=-A1^2+50%', C9: '=COUNTIF(A1:A3,">=20")' });
   assert.equal(v.A3, 50); assert.equal(v.B1, 80); assert.equal(v.B2, 15); assert.equal(v.B3, 'big');
   assert.equal(v.C1, '#DIV/0!'); assert.equal(v.C2, '#CYCLE!'); assert.equal(v.C4, '#NAME?'); assert.equal(v.C5, 'Hi YUKI'); assert.equal(v.C6, 0.67);
-  assert.equal(v.C7, 70); assert.equal(v.C8, 100.5)  // Excel: unary minus binds tighter than ^; assert.equal(v.C9, 2);
+  assert.equal(v.C7, 70); assert.equal(v.C8, 100.5)
 });
 test('sheets: columns, CSV and xlsx', async () => {
   assert.equal(colName(0), 'A'); assert.equal(colName(25), 'Z'); assert.equal(colName(26), 'AA'); assert.equal(colIndex('AA'), 26);

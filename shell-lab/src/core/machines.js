@@ -1,5 +1,3 @@
-// YUKI Machines: VM presets and the yuki-vm command for them.
-// osinfo ids are libosinfo short-ids (`osinfo-query os`). Minimums follow each vendor's published requirements.
 export const OSES = [
   { id: 'yuki', name: 'YUKI OS', fam: 'Linux', osinfo: 'fedora-unknown', ram: 4, cpu: 2, disk: 40, uefi: true, get: 'Your own YUKI OS image' },
   { id: 'fedora', name: 'Fedora', fam: 'Linux', osinfo: 'fedora-unknown', ram: 4, cpu: 2, disk: 30, uefi: true, get: 'https://fedoraproject.org/workstation/download' },
@@ -18,9 +16,8 @@ export const OSES = [
 ];
 
 export const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'machine';
-const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;   // POSIX single-quote
+const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
-/** Validate a machine config. Returns a list of problems in plain words (empty = fine). */
 export function check(cfg, hostGB = 16) {
   const os = OSES.find(o => o.id === cfg.os), out = [];
   if (!os) return ['Pick an operating system.'];
@@ -34,7 +31,6 @@ export function check(cfg, hostGB = 16) {
   return out;
 }
 
-/** The command YUKI OS runs to create the machine (yuki-vm wraps virt-install, per-user, no root). */
 export function createCommand(cfg) {
   const os = OSES.find(o => o.id === cfg.os);
   return ['yuki-vm create', q(slug(cfg.name)), `--os ${os.osinfo}`, `--ram ${cfg.ram}`, `--cpus ${cfg.cpu}`, `--disk ${cfg.disk}`, `--iso ${q(cfg.iso)}`,

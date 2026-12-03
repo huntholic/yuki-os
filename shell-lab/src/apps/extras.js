@@ -1,4 +1,3 @@
-// Clipboard, Screenshot (layout snapshot), App Library and Daily Brief.
 import { $, $$, esc, hhmm, longDate } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -32,8 +31,6 @@ export function clipboardApp(ctx) {
   };
 }
 
-/** Screenshot: draws a faithful layout snapshot of the YUKI desktop (wallpaper, widgets, windows, taskbar) to PNG.
- *  Real pixel capture of the screen needs xdg-desktop-portal in the native build; browsers block it here. */
 export function screenshotApp(ctx) {
   return {
     name: 'Screenshot', icon: 'camera', w: 560, h: 520, pad: true,
@@ -82,7 +79,6 @@ export async function snapshot(ctx, region, skip) {
   const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
   const g = c.getContext('2d'); g.scale(dpr, dpr);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  // wallpaper: copy the live canvas or draw the image
   const wp = document.querySelector('#wp canvas');
   if (wp) g.drawImage(wp, 0, 0, W, H);
   else { g.fillStyle = css('--bg'); g.fillRect(0, 0, W, H); const img = document.querySelector('#wp .img'); if (img) { const src = getComputedStyle(img).backgroundImage.slice(5, -2); await new Promise(res => { const im = new Image(); im.onload = () => { const s = Math.max(W / im.width, H / im.height); g.filter = 'grayscale(1)'; g.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); g.filter = 'none'; res(); }; im.onerror = res; im.src = src; }); } }
@@ -93,7 +89,6 @@ export async function snapshot(ctx, region, skip) {
     g.fillStyle = getComputedStyle(el).backgroundColor || css('--win'); rr(r.left, r.top, r.width, r.height, 10); g.fill(); g.restore();
     g.strokeStyle = css('--line2'); rr(r.left + .5, r.top + .5, r.width - 1, r.height - 1, 10); g.stroke();
     if (title) { g.fillStyle = css('--t1'); g.font = `500 13px ${css('--ui')}`; g.fillText(title, r.left + 40, r.top + 25); g.strokeStyle = css('--line'); g.beginPath(); g.moveTo(r.left, r.top + 40); g.lineTo(r.left + r.width, r.top + 40); g.stroke(); }
-    // text lines of the window body, as ink
     g.fillStyle = css('--t2'); g.font = `13px ${css('--ui')}`;
     const top = r.top + (title ? 52 : 18);
     el.querySelectorAll(title ? '.wb h2, .wb b, .wb p, .wb td, .wb .item span, .wb label' : '.big, .dt, .label, .task label, textarea, dd').forEach(t => {

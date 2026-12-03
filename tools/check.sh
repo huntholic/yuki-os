@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Full verification: tokens in sync, unit tests, UI tests. Fails on first error.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "→ tokens"; node tools/build-tokens.mjs

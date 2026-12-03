@@ -1,19 +1,8 @@
-// Pure window geometry. No DOM. Ported 1:1 to the native shell; tests in tests/unit/geometry.test.mjs.
-
-/** @typedef {{x:number,y:number,w:number,h:number}} Rect */
-/** @typedef {'left'|'right'|'max'|'tl'|'tr'|'bl'|'br'} SnapKind */
-
 export const MIN_W = 320;
 export const MIN_H = 220;
-export const MIN_VISIBLE = 96;   // px of a window that must stay on screen horizontally
+export const MIN_VISIBLE = 96;
 export const TITLE_H = 40;
 
-/**
- * Work area available to windows.
- * @param {{w:number,h:number}} viewport
- * @param {{top:number,bottom:number,side:number}} [insets]
- * @returns {Rect}
- */
 export function workArea(viewport, insets = { top: 10, bottom: 84, side: 8 }) {
   const w = Math.max(0, viewport.w - insets.side * 2);
   const h = Math.max(0, viewport.h - insets.top - insets.bottom);
@@ -22,18 +11,12 @@ export function workArea(viewport, insets = { top: 10, bottom: 84, side: 8 }) {
 
 export const isCompact = area => area.w < 640;
 
-/** Clamp a size to the minimum size and to the area. */
 export function fitSize(rect, area) {
   const w = Math.min(Math.max(rect.w, Math.min(MIN_W, area.w)), area.w);
   const h = Math.min(Math.max(rect.h, Math.min(MIN_H, area.h)), area.h);
   return { ...rect, w, h };
 }
 
-/**
- * Keep a window reachable: its title bar stays inside the area vertically and
- * at least MIN_VISIBLE px stay inside horizontally. Size is fitted first.
- * @returns {Rect}
- */
 export function keepOnScreen(rect, area) {
   const r = fitSize(rect, area);
   const minX = area.x - r.w + MIN_VISIBLE;
@@ -43,7 +26,6 @@ export function keepOnScreen(rect, area) {
   return { ...r, x: clamp(r.x, minX, maxX), y: clamp(r.y, minY, maxY) };
 }
 
-/** Default placement for the n-th opened window: centred, cascading 28px, wrapping after 6. */
 export function cascade(n, size, area) {
   const s = fitSize({ x: 0, y: 0, ...size }, area);
   const step = (n % 6) * 28;
@@ -52,11 +34,6 @@ export function cascade(n, size, area) {
   return keepOnScreen({ x, y, w: s.w, h: s.h }, area);
 }
 
-/**
- * Rect for a snap target, leaving a gutter between tiles (manga panel separators).
- * @param {SnapKind} kind
- * @returns {Rect}
- */
 export function snapRect(kind, area, gutter = 6) {
   const g = gutter / 2;
   const L = area.x, T = area.y, W = area.w, H = area.h;
@@ -73,13 +50,6 @@ export function snapRect(kind, area, gutter = 6) {
   }
 }
 
-/**
- * Which snap target (if any) a dragged pointer is over.
- * @param {{x:number,y:number}} p pointer in viewport coords
- * @param {{w:number,h:number}} viewport
- * @param {number} edge distance in px that counts as "at the edge"
- * @returns {SnapKind|null}
- */
 export function detectSnap(p, viewport, edge = 14) {
   const corner = Math.min(120, viewport.h / 5);
   const atL = p.x <= edge, atR = p.x >= viewport.w - edge, atT = p.y <= edge;
@@ -93,7 +63,6 @@ export function detectSnap(p, viewport, edge = 14) {
   return null;
 }
 
-/** Keyboard snapping: next state for Alt+Arrow from the current snap. */
 export function nextSnap(current, dir) {
   const map = {
     left:  { null: 'left',  left: 'left', right: null, max: 'left', tl: 'left', bl: 'left', tr: 'tl', br: 'bl' },
@@ -107,7 +76,6 @@ export function nextSnap(current, dir) {
   return key in row ? row[key] : null;
 }
 
-/** Resize from a handle, enforcing minimum size and keeping the opposite edge fixed. */
 export function resizeFrom(start, handle, dx, dy, area) {
   let w = start.w, h = start.h, x = start.x;
   const west = handle.includes('w');

@@ -6,7 +6,6 @@ import { decide, inQuietHours, group, validate, toMin } from '../../shell-lab/sr
 import { defaultSpaces, addSpace, renameSpace, removeSpace, summarize, MAX_SPACES } from '../../shell-lab/src/core/spaces.js';
 import { search, parseTimer, fmtDuration } from '../../shell-lab/src/core/command.js';
 
-// ---------- calculator ----------
 test('calc: precedence, power (right-assoc), unary minus, percent', () => {
   assert.equal(evaluate('2+3*4'), 14);
   assert.equal(evaluate('(2+3)*4'), 20);
@@ -39,7 +38,6 @@ test('calc: detection and formatting', () => {
   assert.equal(format(0.1 + 0.2), '0.3');
 });
 
-// ---------- units ----------
 test('units: length, mass, data, time, speed, volume', () => {
   assert.equal(+convert('10 km to mi').result.toFixed(4), 6.2137);
   assert.equal(+convert('1 lb in kg').result.toFixed(5), 0.45359);
@@ -62,7 +60,6 @@ test('units: readable output', () => {
   assert.equal(formatConversion(convert('100 c to f')), '100 °C = 212 °F');
 });
 
-// ---------- notifications ----------
 const at = (h, m = 0) => new Date(2026, 10, 27, h, m);
 const base = { silent: false, allowUrgent: true, quiet: { enabled: false }, perms: {}, now: at(12) };
 test('notify: quiet hours across midnight', () => {
@@ -102,7 +99,6 @@ test('notify: grouping and validation', () => {
   assert.equal(validate({ title: 'Hi', priority: 'weird' }).priority, 'normal');
 });
 
-// ---------- spaces ----------
 test('spaces: five defaults with unique ids', () => {
   const s = defaultSpaces();
   assert.deepEqual(s.map(x => x.name), ['Work', 'Study', 'Creative', 'Gaming', 'Personal']);
@@ -136,7 +132,6 @@ test('spaces: restore summary', () => {
   assert.equal(text, 'Work: Settings, About');
 });
 
-// ---------- command engine ----------
 const P = items => () => items;
 test('command: empty query shows recent first, then suggestions', () => {
   const r = search('', { static: [P([{ id: 'a', title: 'Settings', group: 'Apps', suggest: true }, { id: 'b', title: 'About', group: 'Apps' }])], query: [], recent: () => [{ id: 'b', title: 'About', group: 'Apps' }] });
@@ -158,7 +153,7 @@ test('command: timers parse natural phrases', () => {
 test('command: performance budget — 5,000 items ranked in < 50 ms', () => {
   const words = ['note', 'settings', 'display', 'audio', 'project', 'report', 'invoice', 'photo', 'music', 'terminal'];
   const items = Array.from({ length: 5000 }, (_, i) => ({ id: 'i' + i, title: `${words[i % 10]} ${words[(i * 7) % 10]} ${i}`, keywords: words[(i * 3) % 10], group: 'Apps' }));
-  search('warm', { static: [P(items)], query: [] }); // warm-up (JIT)
+  search('warm', { static: [P(items)], query: [] });
   const runs = ['se', 'rep', 'pho mus', 'term 49', 'zz'].map(q => { const t = performance.now(); search(q, { static: [P(items)], query: [] }); return performance.now() - t; });
   const worst = Math.max(...runs);
   console.log(`# command ranking 5k items: worst ${worst.toFixed(1)} ms`);

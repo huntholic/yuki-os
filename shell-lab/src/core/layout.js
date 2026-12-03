@@ -1,6 +1,3 @@
-// Window layouts for "Tile all": an even grid, or one main window with a stack.
-
-/** @param {number} n @param {{x:number,y:number,w:number,h:number}} a work area @param {'grid'|'main'} kind */
 export function tile(n, a, kind = 'grid', g = 8) {
   if (n <= 0) return [];
   const X = a.x + g, Y = a.y + g, W = a.w - 2 * g, H = a.h - 2 * g;

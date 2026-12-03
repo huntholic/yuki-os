@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# yuki-run-exe — open a Windows program (.exe / .msi) on YUKI OS. UNVERIFIED on hardware.
-# Route: Bottles (Wine, sandboxed Flatpak). Games: Steam + Proton. Anything that still fails: a Windows VM (GNOME Boxes).
-# Nothing is installed without the user saying yes. Nothing is sent anywhere except Flathub downloads the user approves.
 set -euo pipefail
 file="${1:-}"
 BOTTLES=com.usebottles.bottles
@@ -15,7 +12,6 @@ if ! flatpak info "$BOTTLES" >/dev/null 2>&1; then
 
 Install Bottles now?" || exit 0
   flatpak install -y --user flathub "$BOTTLES"
-  # Let Bottles read the file the user picked, and nothing else extra
   flatpak override --user --filesystem="$(dirname "$file")":ro "$BOTTLES"
 fi
 

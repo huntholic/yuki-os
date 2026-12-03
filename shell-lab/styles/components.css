@@ -1,4 +1,3 @@
-/* YUKI shell lab — reusable components (see YUKI_DESIGN_SYSTEM.md §7). */
 .btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--r-control);background:var(--s2);font-size:var(--t-md);white-space:nowrap;transition:background var(--d-fast),border-color var(--d-fast),transform .1s}
 .btn:hover:not(:disabled){background:var(--s3);border-color:var(--t3)}
 .btn:active:not(:disabled){transform:scale(.97)}

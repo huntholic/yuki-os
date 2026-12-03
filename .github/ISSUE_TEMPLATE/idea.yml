@@ -4,7 +4,7 @@ labels: [idea]
 body:
   - type: textarea
     id: problem
-    attributes: { label: What problem does this solve?, description: Who needs it and when? }
+    attributes: { label: "What problem does this solve?", description: "Who needs it and when?" }
     validations: { required: true }
   - type: textarea
     id: idea

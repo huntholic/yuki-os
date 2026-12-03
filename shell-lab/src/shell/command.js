@@ -1,4 +1,3 @@
-// Yuki Command UI. Ranking + providers live in core/command.js (tested, < 50 ms for 5k items).
 import { $, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { search } from '../core/command.js';

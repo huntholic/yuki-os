@@ -1,4 +1,3 @@
-// YUKI snapping for KWin 6 — UNVERIFIED. Mirrors shell-lab/src/core/geometry.js snapRect().
 const GUTTER = 8;
 
 function area(w) { return workspace.clientArea(KWin.MaximizeArea, w); }
@@ -34,7 +33,6 @@ registerShortcut('YUKI top-right', 'YUKI: top-right quarter', 'Meta+Alt+Right', 
 registerShortcut('YUKI bottom-left', 'YUKI: bottom-left quarter', 'Meta+Ctrl+Left', () => snap('bl'));
 registerShortcut('YUKI bottom-right', 'YUKI: bottom-right quarter', 'Meta+Ctrl+Right', () => snap('br'));
 
-// Spaces = virtual desktops. Alt+1..5 switch, Alt+Shift+1..5 move the window (same as the lab).
 for (let i = 1; i <= 5; i++) {
   registerShortcut('YUKI space ' + i, 'YUKI: go to space ' + i, 'Alt+' + i, () => {
     const d = workspace.desktops[i - 1]; if (d) workspace.currentDesktop = d;

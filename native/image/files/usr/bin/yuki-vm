@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# yuki-vm — YUKI Machines on QEMU/KVM via libvirt (per-user session, no root). UNVERIFIED on hardware.
-# Safety: a snapshot is taken before every start; stop is a clean shutdown; nothing is deleted without typing the name.
 set -euo pipefail
 CONN=qemu:///session
 DIR="${XDG_DATA_HOME:-$HOME/.local/share}/yuki/machines"; mkdir -p "$DIR"
@@ -36,7 +34,6 @@ case "$cmd" in
     name="${1:?name}"; snap="before-start-$(date +%Y%m%d-%H%M%S)"
     if V domstate "$name" | grep -q 'shut off'; then
       V snapshot-create-as "$name" "$snap" "Taken by YUKI before start" --atomic >/dev/null && echo "Safety snapshot: $snap"
-      # keep the newest 5 automatic snapshots
       V snapshot-list "$name" --name | grep '^before-start-' | sort | head -n -5 | while read -r s; do V snapshot-delete "$name" "$s" >/dev/null; done
     fi
     V start "$name" 2>/dev/null || true; exec virt-viewer --connect "$CONN" --attach "$name" ;;

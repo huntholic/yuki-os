@@ -1,4 +1,3 @@
-// Yuki Media — plays your own audio, video and images (from YUKI Files or picked/dropped from your computer).
 import { $, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { basename, join, extOf, MIME } from '../core/vfs.js';

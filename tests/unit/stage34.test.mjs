@@ -6,7 +6,6 @@ import { parseIntent, parseWhen, summarize } from '../../shell-lab/src/core/inte
 import { render } from '../../shell-lab/src/core/markdown.js';
 import { validate, describe, run } from '../../shell-lab/src/core/workflows.js';
 
-// ---------- paths + VFS ----------
 test('paths normalise safely (no escaping the root)', () => {
   assert.equal(normalize('/a/./b/../c//d'), '/a/c/d');
   assert.equal(normalize('../../etc/passwd'), '/etc/passwd');
@@ -61,8 +60,7 @@ test('vfs: folders move with their contents', async () => {
   assert.equal((await v.usage()).files, 7);
 });
 
-// ---------- Memory Lane ----------
-const NOW = new Date(2026, 10, 27, 12); // Friday 27 Nov 2026
+const NOW = new Date(2026, 10, 27, 12);
 const D = (d, h = 10) => new Date(2026, 10, d, h).getTime();
 const files = [
   { name: 'Tax return.pdf', path: '/Documents/Tax return.pdf', type: 'pdf', modified: D(26) },
@@ -91,7 +89,6 @@ test('memory lane: latest pdf sorts newest first', () => {
   assert.ok(looksLikeFileQuery('latest pdf')); assert.ok(!looksLikeFileQuery('silent mode'));
 });
 
-// ---------- intents ----------
 const ctx = { now: NOW, apps: { notes: { name: 'Notes' }, files: { name: 'Files' } }, spaces: [{ id: 'study', name: 'Study' }, { id: 'work', name: 'Work' }] };
 test('intents: settings, spaces, apps', () => {
   assert.deepEqual(parseIntent('turn on silent mode', ctx), { intent: 'toggle', args: { what: 'silent', on: true }, scope: 'settings' });
@@ -124,7 +121,6 @@ test('summarize is extractive and bounded', () => {
   assert.equal(s.length, 2); s.forEach(x => assert.ok(t.includes(x)));
 });
 
-// ---------- markdown (XSS-safe) ----------
 test('markdown renders the subset and escapes everything else', () => {
   assert.match(render('# Title\n- **a**\n- *b*'), /<h1>Title<\/h1>[\s\S]*<strong>a<\/strong>[\s\S]*<em>b<\/em>/);
   assert.ok(!render('<script>alert(1)</script>').includes('<script>'));
@@ -133,7 +129,6 @@ test('markdown renders the subset and escapes everything else', () => {
   assert.match(render('```\n<b>\n```'), /&lt;b&gt;/);
 });
 
-// ---------- workflows ----------
 const env = { spaces: [{ id: 'study', name: 'Study' }], apps: { notes: { name: 'Notes' } } };
 test('workflows validate every step', () => {
   assert.equal(validate({ name: '', steps: [] }, env).ok, false);

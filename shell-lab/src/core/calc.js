@@ -1,6 +1,3 @@
-// Safe calculator for Yuki Command. Recursive-descent parser — never uses eval/Function.
-// Supports + - * / ^ %, parentheses, unary minus, constants (pi, e) and functions.
-
 const FN = {
   sqrt: Math.sqrt, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil,
   sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, exp: Math.exp,
@@ -38,7 +35,6 @@ export function evaluate(src) {
   const peek = () => tk[p], eat = v => { if (tk[p]?.v === v) { p++; return true; } return false; };
   function expr() { let v = term(); for (;;) { if (eat('+')) v += term(); else if (eat('-')) v -= term(); else return v; } }
   function term() { let v = unary(); for (;;) { if (eat('*')) v *= unary(); else if (eat('/')) { const d = unary(); if (d === 0) throw new RangeError('division by zero'); v /= d; } else return v; } }
-  // Unary minus binds looser than ^ (so -3^2 = -9), exponent may itself be signed (2^-1 = 0.5).
   function unary() { if (eat('-')) return -unary(); if (eat('+')) return unary(); return power(); }
   function power() { const b = postfix(); if (eat('^')) return b ** unary(); return b; }
   function postfix() { let v = primary(); while (eat('%')) v /= 100; return v; }
@@ -56,7 +52,6 @@ export function evaluate(src) {
   return v;
 }
 
-/** Looks like maths (has a digit and an operator or function), so Command can offer a result. */
 export function looksLikeMath(q) {
   const s = q.trim().toLowerCase();
   return /\d/.test(s) && (/[+\-*/^%×÷()]/.test(s) || /\b(sqrt|sin|cos|tan|ln|log|abs|round)\b/.test(s)) && !/\b(to|in)\b/.test(s);

@@ -1,5 +1,3 @@
-// Yuki Care — the optimiser. Measures real things (storage, duplicates, frame rate, battery), explains them,
-// and fixes them only after you see the plan. Cleanups move files to Trash (undoable); emptying Trash asks first.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -11,14 +9,13 @@ async function measureFps(ms = 1000) {
   return new Promise(res => { let n = 0; const t0 = performance.now(); const f = t => { n++; if (t - t0 < ms) requestAnimationFrame(f); else res(Math.round(n * 1000 / (t - t0))); }; requestAnimationFrame(f); });
 }
 
-// ---- benchmarks: real work, timed on this device ----
 async function benchGraphics(ms = 1200) {
   const c = new OffscreenCanvas(800, 600), g = c.getContext('2d'); let n = 0; const t0 = performance.now();
   while (performance.now() - t0 < ms) {
     for (let i = 0; i < 200; i++) { g.beginPath(); g.lineWidth = 1 + (i % 9); g.strokeStyle = i % 2 ? '#000' : '#fff'; g.arc(400 + Math.sin(n + i) * 300, 300 + Math.cos(n * 1.3 + i) * 200, 20 + (i % 60), 0, 5.6); g.stroke(); }
     n++; await new Promise(r => setTimeout(r, 0));
   }
-  return Math.round(n * 200 / (ms / 1000));   // strokes per second
+  return Math.round(n * 200 / (ms / 1000));
 }
 async function benchCpu(mb = 32) {
   const buf = crypto.getRandomValues(new Uint8Array(65536)), big = new Uint8Array(mb * 1048576);
@@ -50,13 +47,12 @@ export function careApp(ctx) {
         const trash = await ctx.vfs.trashList();
         const est = await navigator.storage?.estimate?.().catch(() => null) ?? null;
         const persisted = await navigator.storage?.persisted?.().catch(() => false) ?? false;
-        // hash only files that share a size with another file — fast, and enough to be sure
         const bySize = new Map(); files.forEach(f => f.size && bySize.set(f.size, [...(bySize.get(f.size) ?? []), f]));
         const cands = [...bySize.values()].filter(g => g.length > 1).flat();
         const hashed = await Promise.all(cands.map(async f => ({ ...f, hash: await sha256(await ctx.vfs.readBlob(f.path)).catch(() => null) })));
         const dups = duplicates(hashed);
         const fps = await measureFps(700);
-        let battery = null; try { const b = await navigator.getBattery?.(); if (b) battery = { level: b.level, charging: b.charging }; } catch { /* not offered */ }
+        let battery = null; try { const b = await navigator.getBattery?.(); if (b) battery = { level: b.level, charging: b.charging }; } catch {}
         const heap = performance.memory ? performance.memory.usedJSHeapSize : null;
         const days = ctx.pref('care.trashDays');
         S = {
@@ -139,7 +135,6 @@ export function careApp(ctx) {
         live();
       }
 
-      // live frame-rate graph while Care is open
       let liveRaf = 0;
       function live() {
         cancelAnimationFrame(liveRaf);
@@ -191,8 +186,7 @@ export function careApp(ctx) {
         scan();
       }
       scan();
-      const off = ctx.vfs.onChange(() => { if (!busy && S) { /* rescans are manual to keep the page calm */ } });
-      return { unmount: () => { off(); cancelAnimationFrame(liveRaf); } };
+      return { unmount: () => cancelAnimationFrame(liveRaf) };
     },
   };
 }

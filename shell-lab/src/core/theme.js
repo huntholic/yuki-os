@@ -1,9 +1,3 @@
-// Theme resolution (pure) + application to the document root.
-
-/**
- * @param {{appearance:any, accessibility:any}} prefs
- * @param {{systemDark:boolean, systemReducedMotion:boolean, systemMoreContrast?:boolean, coarsePointer?:boolean}} env
- */
 export function resolveTheme(prefs, env) {
   const a = prefs.appearance, x = prefs.accessibility;
   const theme = a.theme === 'auto' ? (env.systemDark ? 'dark' : 'light') : a.theme;
@@ -20,7 +14,6 @@ export function resolveTheme(prefs, env) {
   };
 }
 
-/** Apply resolved attributes to <html>. */
 export function applyTheme(root, r) {
   root.dataset.theme = r.theme;
   root.dataset.accent = r.accent;
@@ -44,7 +37,6 @@ export function readEnv(win = window) {
   };
 }
 
-/** Re-run `cb` when any relevant system preference changes. */
 export function watchEnv(cb, win = window) {
   if (!win.matchMedia) return () => {};
   const qs = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)', '(prefers-contrast: more)', '(pointer: coarse)']

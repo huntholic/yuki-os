@@ -1,11 +1,8 @@
-// Office formats (.docx, .xlsx) and the Sheets formula engine.
 import { zip } from './zip.js';
 
 const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const unx = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
-// ---------------- Write (.docx) ----------------
-// Block model: {type: 'h1'|'h2'|'h3'|'p'|'li'|'oli'|'quote'|'table', align?, runs?: [{t, b?, i?, u?, s?}], rows?: string[][]}
 const STY = { h1: 'Heading1', h2: 'Heading2', h3: 'Heading3', quote: 'Quote', li: 'ListBullet', oli: 'ListNumber' };
 const run = r => `<w:r>${r.b || r.i || r.u || r.s ? `<w:rPr>${r.b ? '<w:b/>' : ''}${r.i ? '<w:i/>' : ''}${r.u ? '<w:u w:val="single"/>' : ''}${r.s ? '<w:strike/>' : ''}</w:rPr>` : ''}${String(r.t).split('\n').map(t => `<w:t xml:space="preserve">${x(t)}</w:t>`).join('<w:br/>')}</w:r>`;
 const para = blk => `<w:p>${STY[blk.type] || blk.align ? `<w:pPr>${STY[blk.type] ? `<w:pStyle w:val="${STY[blk.type]}"/>` : ''}${blk.type === 'li' || blk.type === 'oli' ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${blk.type === 'li' ? 1 : 2}"/></w:numPr>` : ''}${blk.align && blk.align !== 'left' ? `<w:jc w:val="${blk.align === 'justify' ? 'both' : blk.align}"/>` : ''}</w:pPr>` : ''}${(blk.runs || []).map(run).join('')}</w:p>`;
@@ -26,7 +23,6 @@ export function blocksToDocx(blocks, title = 'Document') {
   ]);
 }
 
-/** document.xml (from any Word file) → blocks. Keeps headings, lists, quotes, bold/italic/underline, alignment and tables. */
 export function docxToBlocks(xml) {
   const blocks = [], runsOf = p => [...p.matchAll(/<w:r[ >][\s\S]*?<\/w:r>/g)].map(([r]) => {
     const pr = (r.match(/<w:rPr>([\s\S]*?)<\/w:rPr>/) || [, ''])[1], on = tag => new RegExp(`<w:${tag}(?: w:val="(?!false|0|none)[^"]*")?\\s*/>`).test(pr);
@@ -46,7 +42,6 @@ export function docxToBlocks(xml) {
   return blocks;
 }
 
-// ---------------- Sheets ----------------
 export const colName = n => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
 export const colIndex = s => [...s.toUpperCase()].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
 export const parseRef = r => { const m = /^\$?([A-Za-z]{1,3})\$?(\d{1,5})$/.exec(r); return m ? { c: colIndex(m[1]), r: +m[2] - 1 } : null; };
@@ -70,7 +65,6 @@ const FN = {
 function test(c) { const m = /^(<=|>=|<>|<|>|=)?(.*)$/.exec(String(c)), op = m[1] || '=', v = isNaN(+m[2]) || m[2] === '' ? m[2] : +m[2];
   return x => op === '=' ? x == v : op === '<>' ? x != v : op === '<' ? x < v : op === '>' ? x > v : op === '<=' ? x <= v : x >= v; }
 
-/** Evaluate every cell. cells: {"A1": "=SUM(B1:B3)", ...}. Returns {A1: value|'#ERR'} with cycles → #CYCLE!. */
 export function evaluate(cells) {
   const out = {}, busy = new Set();
   const val = k => {
@@ -125,7 +119,6 @@ export function fromCSV(text) {
   return rows;
 }
 
-/** cells {A1: raw} + values {A1: value} → real .xlsx (formulas kept, cached values included). */
 export function cellsToXlsx(cells, values, name = 'Sheet1') {
   const byRow = {};
   for (const k of Object.keys(cells)) { const p = parseRef(k); if (p && cells[k] !== '' && cells[k] != null) (byRow[p.r] ||= []).push([p.c, k]); }
@@ -143,7 +136,6 @@ export function cellsToXlsx(cells, values, name = 'Sheet1') {
   ]);
 }
 
-/** Real .xlsx (first sheet) → {cells, name}. Keeps formulas, numbers, booleans and text (shared or inline). */
 export function xlsxToCells(files, dec = u8 => new TextDecoder().decode(u8)) {
   const get = n => files.get(n) && dec(files.get(n));
   const wb = get('xl/workbook.xml') || '', name = unx((wb.match(/<sheet [^>]*name="([^"]+)"/) || [, 'Sheet1'])[1]);

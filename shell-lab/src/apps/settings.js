@@ -1,5 +1,3 @@
-// Settings. Appearance, Accessibility, Keyboard and Privacy are fully working.
-// Remaining sections say which system service will back them in YUKI OS.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -104,7 +102,6 @@ export function settingsApp(ctx) {
               <button class="tog" role="switch" data-tog="appearance.showRefs" data-on="true" data-off="false" aria-label="Show design reference images"></button></div></div>`;
         $$('[data-wp]', main).forEach(t => renderWallpaper(t, t.dataset.wp, { dark: ctx.resolved().theme !== 'light', detail: 0.35 }));
         bindAll(); syncControls();
-        // Public builds ship without the reference folder: hide the toggle when the images aren't there.
         fetch(WALLPAPERS.find(w => w.kind === 'reference').src, { method: 'HEAD' }).then(r => { if (!r.ok) $('#refRow', main)?.remove(); }).catch(() => $('#refRow', main)?.remove());
         const fileIn = $('#wpFile', main);
         $('#wpPick', main).onclick = () => fileIn.click();

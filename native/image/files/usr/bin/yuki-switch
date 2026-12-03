@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# yuki-switch — restart straight into another installed OS (dual boot) once, then come back to YUKI next time. UNVERIFIED.
 set -euo pipefail
 if bootctl is-installed >/dev/null 2>&1; then
   mapfile -t E < <(bootctl list --json=short | python3 -c 'import json,sys;[print(e["id"]+"\t"+e.get("title",e["id"])) for e in json.load(sys.stdin)]')

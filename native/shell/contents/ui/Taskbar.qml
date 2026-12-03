@@ -1,4 +1,3 @@
-// YUKI taskbar — UNVERIFIED sketch for a Plasma panel. Uses tokens from Theme.qml (generated).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore

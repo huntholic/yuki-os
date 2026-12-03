@@ -1,4 +1,3 @@
-// Boot animation and lock screen.
 import { checkPin } from '../core/pin.js';
 import { $, esc, hhmm, longDate } from '../core/dom.js';
 import { ic } from '../core/icons.js';

@@ -1,8 +1,3 @@
-// YUKI virtual file system. Two backends with one interface:
-//   memory  — tests and fallback when browser storage is blocked
-//   opfs    — Origin Private File System: real, persistent files private to this site
-// Nothing here can reach the user's real disk; the native build maps the same API onto KIO/GIO.
-
 export const HOME_DIRS = ['Desktop', 'Documents', 'Pictures', 'Music', 'Videos', 'Downloads', 'Notes'];
 export const TRASH = '/.Trash';
 const TRASH_META = TRASH + '/.meta.json';
@@ -19,7 +14,6 @@ export const TYPE_LABEL = { folder: 'Folder', pdf: 'PDF', doc: 'Document', sheet
 export const TEXT_TYPES = new Set(['text', 'code', 'sheet']);
 export const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json' };
 
-// ---------- paths ----------
 export function normalize(p) {
   const out = [];
   for (const part of String(p).split('/')) {
@@ -41,7 +35,6 @@ export function validName(name) {
   return n;
 }
 
-// ---------- memory backend ----------
 export function memoryBackend() {
   const nodes = new Map([['/', { kind: 'dir', modified: Date.now() }]]);
   const now = () => Date.now();
@@ -61,7 +54,6 @@ export function memoryBackend() {
   };
 }
 
-// ---------- OPFS backend ----------
 export async function opfsBackend() {
   const root = await navigator.storage.getDirectory();
   const parts = p => normalize(p).split('/').filter(Boolean);
@@ -70,7 +62,7 @@ export async function opfsBackend() {
     const ps = parts(p); if (!ps.length) return { kind: 'directory', h: root };
     const parent = await dirHandle('/' + ps.slice(0, -1).join('/'));
     const name = ps.at(-1);
-    try { return { kind: 'file', h: await parent.getFileHandle(name) }; } catch { /* not a file */ }
+    try { return { kind: 'file', h: await parent.getFileHandle(name) }; } catch {}
     try { return { kind: 'directory', h: await parent.getDirectoryHandle(name) }; } catch { return null; }
   }
   return {
@@ -80,7 +72,7 @@ export async function opfsBackend() {
       const d = await dirHandle(dir); const out = [];
       for await (const [name, h] of d.entries()) {
         if (h.kind === 'file') {
-          let f; try { f = await h.getFile(); } catch (e) { if (e?.name === 'NotFoundError') continue; throw e; }   // removed while listing
+          let f; try { f = await h.getFile(); } catch (e) { if (e?.name === 'NotFoundError') continue; throw e; }
           out.push({ name, kind: 'file', size: f.size, modified: f.lastModified });
         }
         else out.push({ name, kind: 'dir', size: 0, modified: 0 });
@@ -97,7 +89,6 @@ export async function opfsBackend() {
   };
 }
 
-// ---------- VFS on top of a backend ----------
 export function createVFS(backend) {
   const listeners = new Set();
   const changed = (what, path) => listeners.forEach(f => f(what, path));
@@ -151,7 +142,6 @@ export function createVFS(backend) {
       await copyTree(from, to); await backend.rm(from); changed('move', to); return to;
     },
     async duplicate(p) { const to = await uniquePath(p); await copyTree(normalize(p), to); changed('copy', to); return to; },
-    /** Safe delete: move to Trash and remember where it came from. */
     async trash(p) {
       const from = normalize(p);
       if (from === '/' || from === TRASH || from.startsWith(TRASH + '/')) throw new Error('That can’t be moved to the Trash.');
@@ -174,13 +164,11 @@ export function createVFS(backend) {
       await copyTree(join(TRASH, name), to); await backend.rm(join(TRASH, name));
       delete m[name]; await saveTrashMeta(m); changed('restore', to); return to;
     },
-    /** Permanent. Callers must confirm with the user first. */
     async emptyTrash() { if (await exists(TRASH)) await backend.rm(TRASH); changed('empty', TRASH); },
     async deleteForever(name) { await backend.rm(join(TRASH, name)); const m = await trashMeta(); delete m[name]; await saveTrashMeta(m); changed('empty', name); },
-    /** Every file under a folder (for indexing). Skips Trash and dot-files. */
     async walk(dir = '/', out = []) {
       let entries;
-      try { entries = await list(dir); } catch (e) { if (e?.name === 'NotFoundError') return out; throw e; }   // folder moved away mid-walk
+      try { entries = await list(dir); } catch (e) { if (e?.name === 'NotFoundError') return out; throw e; }
       for (const e of entries) { if (e.kind === 'dir') await api.walk(e.path, out); else out.push(e); }
       return out;
     },
@@ -190,7 +178,6 @@ export function createVFS(backend) {
   return api;
 }
 
-/** First-run sample files (clearly written by YUKI, owned by the user, deletable). */
 export async function seedHome(vfs) {
   await vfs.ensureHome();
   const files = {

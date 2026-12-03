@@ -1,5 +1,3 @@
-// User-defined workflows: an ordered list of safe, reversible steps. Validated before saving and before running.
-
 export const STEP_TYPES = {
   space: { label: 'Switch to space', arg: 'space' },
   silent: { label: 'Silent Mode', arg: 'onoff' },
@@ -11,7 +9,6 @@ export const STEP_TYPES = {
 };
 export const MAX_STEPS = 8;
 
-/** @returns {{ok:true, wf:any}|{ok:false, error:string}} */
 export function validate(wf, { spaces = [], apps = {} } = {}) {
   const name = String(wf?.name ?? '').replace(/\s+/g, ' ').trim();
   if (!name) return { ok: false, error: 'Give the workflow a name.' };
@@ -48,7 +45,6 @@ export function describe(st, { spaces = [], apps = {} } = {}) {
   }
 }
 
-/** Run steps through injected actions. Stops at the first failing step and reports it. */
 export async function run(wf, actions) {
   const done = [];
   for (const st of wf.steps) {

@@ -1,6 +1,3 @@
-// Wallpapers. "Ink" is an original, procedurally drawn brush stroke (no third-party art).
-// Reference images are unlicensed mood references and are always labelled as such.
-
 export const WALLPAPERS = [
   { id: 'ink', name: 'Ensō', kind: 'original', note: 'Original · procedural' },
   { id: 'enso-clock', name: 'Ensō Clock', kind: 'original', note: 'The stroke grows with your day' },
@@ -9,22 +6,14 @@ export const WALLPAPERS = [
   { id: 'ref-blade', name: 'Edge', kind: 'reference', src: 'assets/wallpapers/reference/wall-blade.png', note: 'Reference — not licensed for release' },
   { id: 'ref-eyes', name: 'Awake', kind: 'reference', src: 'assets/wallpapers/reference/wall-eyes.png', note: 'Reference — not licensed for release', mask: 'eyes' },
 ];
-/** Wallpapers offered in pickers. Reference art (unlicensed) only when the lab toggle is on. */
 export const offered = showRefs => WALLPAPERS.filter(w => showRefs || w.kind !== 'reference');
 export const byId = id => WALLPAPERS.find(w => w.id === id) ?? WALLPAPERS[0];
 
-function rng(seed) { // mulberry32
+function rng(seed) {
   let a = seed >>> 0;
   return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/**
- * Draw the default wallpaper "Ensō": one dry-brush circle (the page) cut by a fine stroke (the blade) —
- * the YUKI mark as ink. Original, procedural, deterministic (seeded). The left ~40% stays quiet for widgets.
- * @param {HTMLCanvasElement} canvas
- * @param {{w:number,h:number,dark:boolean,seed?:number,detail?:number}} o
- */
-/** How much of the waking day (06:00–24:00) has passed, 0–1. */
 export function dayProgress(d = new Date()) { const m = d.getHours() * 60 + d.getMinutes(); return Math.min(1, Math.max(0, (m - 360) / 1080)); }
 
 export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 1, dots = 0, clock = false }) {
@@ -38,14 +27,12 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 
   const r = rng(seed);
   const cx = w * (w > h ? 0.68 : 0.5), cy = h * 0.46, R = Math.min(w * (w > h ? 0.26 : 0.4), h * 0.36);
 
-  // soft halo behind the circle
   const g = c.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.9);
   g.addColorStop(0, `rgba(${ink},${dark ? 0.06 : 0.05})`); g.addColorStop(1, `rgba(${ink},0)`);
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 
-  // ensō: arc from -110° clockwise ~318°, heavy start, dry tail
   const full = (318 * Math.PI) / 180, a0 = clock ? -Math.PI / 2 : (-110 * Math.PI) / 180, sweep = clock ? Math.max(0.04, progress) * Math.PI * 2 * 0.985 : full;
-  if (clock) {   // the path the day will take: a faint dotted guide with 18 hour marks
+  if (clock) {
     c.strokeStyle = `rgba(${ink},${dark ? 0.12 : 0.14})`; c.lineWidth = 1; c.setLineDash([2, 7]);
     c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
     for (let k = 0; k < 18; k++) { const a = -Math.PI / 2 + k / 18 * Math.PI * 2; c.fillStyle = `rgba(${ink},${k % 6 === 0 ? 0.5 : 0.22})`; c.beginPath(); c.arc(cx + Math.cos(a) * (R + R * 0.17), cy + Math.sin(a) * (R + R * 0.17), k % 6 === 0 ? 2.4 : 1.4, 0, Math.PI * 2); c.fill(); }
@@ -62,7 +49,7 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 
     let on = false;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
-      const press = t < 0.07 ? Math.sin((t / 0.07) * Math.PI / 2) * 0.95 + 0.05 : 1 - Math.pow((t - 0.07) / 0.93, 1.6) * 0.82; // brush lands softly, lifts dry
+      const press = t < 0.07 ? Math.sin((t / 0.07) * Math.PI / 2) * 0.95 + 0.05 : 1 - Math.pow((t - 0.07) / 0.93, 1.6) * 0.82;
       const wob = 1 + 0.025 * Math.sin(t * 9 + b * 0.3);
       const rr = R * wob + off * thick * press * 0.5;
       const ang = a0 + sweep * t;
@@ -72,19 +59,16 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 
     }
     c.stroke();
   }
-  // one ink drop for every task finished today (clock only)
   for (let i = 0; i < Math.min(dots, 36); i++) {
     const a = -Math.PI / 2 + (i + .5) / 36 * Math.PI * 2, rr = R * 0.78;
     c.fillStyle = `rgba(${ink},.85)`; c.beginPath(); c.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 3.2 + r() * 1.4, 0, Math.PI * 2); c.fill();
   }
-  // splatter where the brush landed
   const sx = cx + Math.cos(a0) * R, sy = cy + Math.sin(a0) * R;
   for (let i = 0; i < 70 * detail; i++) {
     const d = r() * thick * 2.2, ang = r() * Math.PI * 2;
     c.fillStyle = `rgba(${ink},${(0.25 + r() * 0.6).toFixed(2)})`;
     c.beginPath(); c.arc(sx + Math.cos(ang) * d, sy + Math.sin(ang) * d, r() * 2 + 0.3, 0, Math.PI * 2); c.fill();
   }
-  // the blade: a fine tapered stroke crossing the circle
   const x1 = cx - R * 1.35, y1 = cy + R * 0.95, x2 = cx + R * 1.45, y2 = cy - R * 1.05;
   for (let k = 0; k < (clock ? 0 : 3); k++) {
     c.strokeStyle = `rgba(${ink},${[0.9, 0.35, 0.15][k]})`;
@@ -95,7 +79,6 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 
   fade.addColorStop(0, paper); fade.addColorStop(0.18, 'rgba(0,0,0,0)'); fade.addColorStop(0.85, 'rgba(0,0,0,0)'); fade.addColorStop(1, paper);
   if (!clock) { c.strokeStyle = fade; c.lineWidth = 10; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
 
-  // faint screentone in the top-right corner
   c.fillStyle = `rgba(${ink},${dark ? 0.07 : 0.08})`;
   for (let y = 6; y < h * 0.42; y += 7) for (let x = w * 0.6 + (y % 14 ? 3.5 : 0); x < w; x += 7) {
     const f = ((x - w * 0.6) / (w * 0.4)) * (1 - y / (h * 0.42));
@@ -103,12 +86,6 @@ export function drawInk(canvas, { w, h, dark, seed = 11, detail = 1, progress = 
   }
 }
 
-/**
- * Render a wallpaper into a container (replaces its content).
- * @param {HTMLElement} host
- * @param {string} id
- * @param {{dark:boolean, detail?:number}} o
- */
 export const CUSTOM = { id: 'custom', name: 'Your picture', kind: 'custom', note: 'From your files' };
 const FIT = { fill: 'cover', fit: 'contain', center: 'auto' };
 

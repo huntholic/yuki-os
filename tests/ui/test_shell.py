@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""YUKI shell lab — UI, keyboard and accessibility tests (Playwright + Chrome).
-
-Starts its own static server, runs every scenario, writes screenshots to tests/ui/screenshots/,
-and exits non-zero if anything fails.  Usage:  python3 tests/ui/test_shell.py
-"""
 import asyncio, json, os, socket, sys, threading, http.server, functools, traceback
 from playwright.async_api import async_playwright
 
@@ -31,7 +26,6 @@ async def fresh(browser, url, vp=(1440, 900), storage=None, reduced=True):
     pg = await ctx.new_page()
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e) + ' @ ' + (e.stack or '')[:300]))
-    # In a public clone the unlicensed reference images are absent by design; their expected 404s are not app errors.
     pg.on('console', lambda m: m.type == 'error' and 'favicon' not in m.text and 'Failed to load resource: net::ERR_' not in m.text and not (NO_REFS and '404' in m.text) and errors.append(m.text))
     if storage is not None:
         await pg.goto(url + 'index.html?blank')
@@ -61,7 +55,6 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME)
 
-        # 1 — boot, lock, unlock, first run
         ctx, pg, errors = await fresh(b, url, storage={})
         await pg.wait_for_timeout(2200)
         check('lock screen shows after boot', await pg.is_visible('#lkGo'))
@@ -74,14 +67,12 @@ async def main():
         check('Welcome opens on first run', (await pg.evaluate(FRONT) or {}).get('app') == 'welcome')
         await pg.screenshot(path=f'{SHOTS}/02-desktop-welcome.png')
 
-        # 2 — accessibility basics
         bad = await unnamed_controls(pg)
         check('every visible control has an accessible name', not bad, bad[:3])
         check('landmarks present (main + taskbar nav)', await pg.evaluate("document.querySelectorAll('main,nav').length >= 2"))
         check('switches expose role + state', await pg.evaluate("[...document.querySelectorAll('.tog')].every(t => t.getAttribute('role')==='switch' && t.hasAttribute('aria-checked'))"))
         check('windows are labelled dialogs', await pg.evaluate("[...document.querySelectorAll('.win')].every(w => w.getAttribute('role')==='dialog' && document.getElementById(w.getAttribute('aria-labelledby')))"))
 
-        # 3 — Rail opens Settings; theme persists across reload
         await pg.click('#tapps [data-app=settings]')
         await pg.wait_for_timeout(400)
         check('taskbar opens Settings and marks it current (inverted tile)', (await pg.evaluate(FRONT))['app'] == 'settings' and await pg.get_attribute('#tapps [data-app=settings]', 'aria-current') == 'true' and 'front' in (await pg.get_attribute('#tapps [data-app=settings]', 'class')))
@@ -97,7 +88,6 @@ async def main():
         await pg.click('#rsYes'); await pg.wait_for_timeout(400)
         check('restoring brings back Welcome and Settings', await pg.evaluate("__yuki.wm.list().map(w => w.app).sort().join()") == 'settings,welcome')
 
-        # 4 — accessibility settings apply
         await pg.evaluate("__yuki.wm.open('settings','accessibility')"); await pg.wait_for_timeout(300)
         await pg.click('[data-tog="accessibility.contrast"]')
         check('high contrast on', await pg.evaluate("document.documentElement.dataset.contrast") == 'high')
@@ -112,7 +102,6 @@ async def main():
         check('Settings controls all named', not bad, bad[:3])
         await ctx.close()
 
-        # 5 — window manager
         ctx, pg, errors2 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 1, 'firstRun': False})})
         await unlock(pg)
         check('no Welcome when firstRun is off', await pg.evaluate("__yuki.wm.list().length") == 0)
@@ -159,7 +148,6 @@ async def main():
         check('Alt+` cycles to the other window', (await pg.evaluate(FRONT))['app'] == 'about')
         await pg.screenshot(path=f'{SHOTS}/05-two-windows.png')
 
-        # title-bar context menu, keyboard operable, focus returns
         await pg.click('.win[data-app=about] .tb', button='right', position={'x': 200, 'y': 15})
         check('title-bar context menu opens', await pg.is_visible('#ctx'))
         check('first menu item focused', await pg.evaluate("document.activeElement.getAttribute('role') === 'menuitem'"))
@@ -169,7 +157,6 @@ async def main():
         await pg.click('#ctx [role=menuitem]:has-text("Snap left half")'); await pg.wait_for_timeout(350)
         check('menu action snaps window', (await pg.evaluate(FRONT))['mode'] == 'left')
 
-        # viewport shrink keeps windows reachable
         await pg.evaluate("__yuki.wm.setMode(__yuki.wm.front(), null)")
         await pg.evaluate("(() => { const w = __yuki.wm.front(); w.rect = {x: 1200, y: 600, w: 500, h: 400}; __yuki.wm.relayout(); })()")
         await pg.set_viewport_size({'width': 900, 'height': 600}); await pg.wait_for_timeout(400)
@@ -177,7 +164,6 @@ async def main():
         check('windows stay reachable after viewport shrink', ok)
         await pg.set_viewport_size({'width': 1440, 'height': 900}); await pg.wait_for_timeout(300)
 
-        # minimise / Rail restore / close
         await pg.keyboard.press('Alt+M'); await pg.wait_for_timeout(200)
         mins = await pg.evaluate("__yuki.wm.list().filter(w => w.min).map(w => w.app)")
         check('Alt+M minimises front window', len(mins) == 1)
@@ -186,7 +172,6 @@ async def main():
         await pg.keyboard.press('Alt+W'); await pg.wait_for_timeout(300)
         check('Alt+W closes front window', await pg.evaluate("__yuki.wm.list().length") == 1)
 
-        # 6 — Command
         await pg.keyboard.press('Control+k'); await pg.wait_for_timeout(150)
         check('Ctrl+K opens Command with focus in input', await pg.is_visible('#cmd') and await pg.evaluate("document.activeElement.id") == 'cmdq')
         await pg.keyboard.type('accessib'); await pg.wait_for_timeout(100)
@@ -199,7 +184,6 @@ async def main():
         await pg.keyboard.press('Escape')
         check('Esc closes Command', not await pg.is_visible('#cmd'))
 
-        # 7 — keyboard-only region navigation
         await pg.evaluate("document.activeElement.blur()")
         await pg.keyboard.press('F6')
         REG = "document.activeElement.closest('#taskbar,#widgets')?.id || (document.activeElement.closest('.win') ? 'win' : '')"
@@ -213,20 +197,17 @@ async def main():
         has_ring = await pg.evaluate("getComputedStyle(document.activeElement).outlineStyle !== 'none'")
         check('keyboard focus is visible', has_ring)
 
-        # 8 — Quick Panel: unavailable hardware controls are disabled and say why
         await pg.click('#tsys'); await pg.wait_for_timeout(150)
         dis = await pg.evaluate("[...document.querySelectorAll('#qp .tile:disabled')].map(t => t.getAttribute('aria-label'))")
         check('Quick Panel marks hardware controls as needing native services', len(dis) == 3 and all('native' in (d or '') for d in dis), dis)
         await pg.keyboard.press('Escape')
 
-        # 9 — lock
         await pg.keyboard.press('Alt+l'); await pg.wait_for_timeout(300)
         check('Alt+L locks and makes desktop inert', await pg.evaluate("__yuki.lock.locked() && document.getElementById('desk').inert"))
         await pg.click('#lkA11yBtn'); await pg.click('#lockA11y [data-k=hc]')
         check('lock-screen accessibility toggles are real', await pg.evaluate("document.documentElement.dataset.contrast") == 'high')
         await pg.click('#lkGo'); await pg.wait_for_timeout(300)
 
-        # 10 — reference wallpaper is labelled; privacy reset confirms first
         await pg.evaluate("__yuki.store.set('appearance.wallpaper','ref-eyes')"); await pg.wait_for_timeout(200)
         check('reference wallpaper is labelled on desktop', 'not licensed' in (await pg.text_content('#wpref')))
         await pg.screenshot(path=f'{SHOTS}/06-reference-wallpaper.png')
@@ -238,21 +219,18 @@ async def main():
         errors_all = errors + errors2
         await ctx.close()
 
-        # 11 — corrupt storage recovery
         ctx, pg, e3 = await fresh(b, url, storage={'yuki.shell-lab': '{broken'})
         check('corrupt preferences fall back to defaults', await pg.evaluate("__yuki.store.get('appearance.theme')") == 'dark')
         check('corrupt preferences are backed up', await pg.evaluate("localStorage.getItem('yuki.shell-lab.corrupt')") == '{broken')
         await ctx.close()
 
 
-        # ================= STAGE 2 =================
         ctx, pg, e6 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 2, 'firstRun': False})})
         await unlock(pg)
         check('no restore prompt when nothing was saved', await pg.is_hidden('#restore'))
         check('default space has clock + tasks widgets', await pg.evaluate("[...document.querySelectorAll('#widgets .wd')].map(w => w.dataset.type).join()") == 'clock,tasks')
         await pg.screenshot(path=f'{SHOTS}/10-desktop-v2.png')
 
-        # --- Yuki Command ---
         await pg.click('#yk'); await pg.wait_for_timeout(150)
         check('YUKI button opens Command', await pg.is_visible('#cmd'))
         await pg.keyboard.type('12*8+sqrt(16)')
@@ -279,7 +257,6 @@ async def main():
         check('urgent banner uses role=alert', await pg.evaluate("!!document.querySelector('#toasts .toast.urgent[role=alert]')"))
         await pg.screenshot(path=f'{SHOTS}/12-urgent-banner.png')
 
-        # --- Yuki Flow ---
         await pg.evaluate("__yuki.wm.open('about')"); await pg.wait_for_timeout(300)
         n_before = await pg.evaluate("__yuki.wm.list().length")
         await pg.keyboard.press('Alt+2'); await pg.wait_for_timeout(400)
@@ -306,7 +283,6 @@ async def main():
         await pg.keyboard.press('Escape')
         await pg.keyboard.press('Alt+1'); await pg.wait_for_timeout(300)
 
-        # --- Notifications ---
         await pg.evaluate("__yuki.store.set('notifications.silent', false)")
         r = await pg.evaluate("__yuki.notifications.post({app:'demo', title:'Normal one', priority:'normal'}).delivered")
         check('normal notification shows a banner', r == 'banner')
@@ -337,7 +313,6 @@ async def main():
         check('Clear all empties the center (with empty state)', 'All quiet' in (await pg.text_content('#nc')))
         await pg.keyboard.press('Escape')
 
-        # --- Quick Panel ---
         await pg.keyboard.press('Alt+q'); await pg.wait_for_timeout(200)
         check('Alt+Q opens the Quick Panel', await pg.is_visible('#qp'))
         await pg.click('#qp [data-q=night]'); await pg.wait_for_timeout(100)
@@ -349,8 +324,7 @@ async def main():
         await pg.click('#qp [data-q=night]'); await pg.fill('#qBright', '100'); await pg.dispatch_event('#qBright', 'input')
         await pg.keyboard.press('Escape')
 
-        # --- Widgets ---
-        await pg.evaluate("__yuki.wm.visible().forEach(w => __yuki.wm.minimize(w))")  # widgets live under windows by design
+        await pg.evaluate("__yuki.wm.visible().forEach(w => __yuki.wm.minimize(w))")
         await pg.fill('#widgets .wd.tasks input[name=t]', 'Write the Stage 3 plan'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
         check('task added from the widget is saved to the space', await pg.evaluate("__yuki.flow.current().tasks[0]?.text") == 'Write the Stage 3 plan')
         await pg.click('#widgets .wd.tasks input[type=checkbox]')
@@ -378,7 +352,6 @@ async def main():
         await pg.wait_for_timeout(400)
         await ctx.close()
 
-        # --- restore after restart (user-controlled) ---
         layouts = {'work': [{'app': 'about', 'rect': {'x': 120, 'y': 80, 'w': 700, 'h': 500}, 'mode': None, 'min': False}], 'study': [{'app': 'settings', 'rect': {'x': 200, 'y': 90, 'w': 800, 'h': 560}, 'mode': None, 'min': False}]}
         ctx, pg, e7 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 2, 'firstRun': False, 'flow': {'current': 'work', 'layouts': layouts}})})
         await unlock(pg); await pg.wait_for_timeout(200)
@@ -400,7 +373,6 @@ async def main():
         stage2_errors = e6 + e7 + e8
 
 
-        # ================= STAGE 3–4: apps, files, Memory Lane, Assist, workflows =================
         ctx, pg, e9 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 3, 'firstRun': False})})
         await pg.evaluate("(async () => { const r = await navigator.storage.getDirectory(); for await (const [n] of r.entries()) await r.removeEntry(n, {recursive:true}); localStorage.setItem('yuki.shell-lab', JSON.stringify({version:3, firstRun:false})); })()")
         await pg.reload(); await pg.wait_for_function("window.__yuki !== undefined"); await pg.wait_for_timeout(400)
@@ -413,7 +385,6 @@ async def main():
             check(f'{app}: opens and every control is named', (await pg.evaluate(FRONT))['app'] == app and not bad, bad[:2])
             await pg.evaluate("__yuki.wm.close(__yuki.wm.front())"); await pg.wait_for_timeout(150)
 
-        # Files: create, rename, trash, restore, memory lane, tabs
         await pg.evaluate("__yuki.wm.open('files','/Documents')"); await pg.wait_for_timeout(600)
         check('Files lists Documents', 'Project plan.md' in (await pg.text_content('#fList')))
         await pg.click('#fNewDir'); await pg.fill('#dIn', 'Reports'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
@@ -435,7 +406,6 @@ async def main():
         check('Files supports multiple tabs', await pg.evaluate("document.querySelectorAll('.ftab').length") == 2)
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Notes: create + autosave to a real file
         await pg.evaluate("__yuki.wm.open('notes')"); await pg.wait_for_timeout(600)
         await pg.click('#nNew'); await pg.wait_for_timeout(300)
         await pg.fill('#nTitle', 'Groceries'); await pg.press('#nTitle', 'Tab'); await pg.wait_for_timeout(400)
@@ -446,7 +416,6 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/21-notes.png')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Terminal
         await pg.evaluate("__yuki.wm.open('terminal')"); await pg.wait_for_timeout(500)
         for c in ['cd Notes', 'echo hello yuki > hello.txt', 'cat hello.txt', 'ls', 'calc 2^10', 'find groceries']:
             await pg.fill('#tin', c); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
@@ -458,7 +427,6 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/22-terminal.png')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Calendar: add + appears in Daily Brief
         await pg.evaluate("__yuki.wm.open('calendar')"); await pg.wait_for_timeout(500)
         await pg.fill('#eForm [name=title]', 'Design review'); await pg.fill('#eForm [name=time]', '23:30'); await pg.click('#eSave'); await pg.wait_for_timeout(300)
         check('Calendar adds an event for the selected day', await pg.evaluate("__yuki.store.get('events').some(e => e.title === 'Design review')"))
@@ -469,12 +437,10 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/24-daily-brief.png')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Command finds files
         await pg.keyboard.press('Control+k'); await pg.keyboard.type('groceries'); await pg.wait_for_timeout(250)
         check('Command finds files by name (Files group)', 'Groceries.md' in (await pg.text_content('#cmdres')))
         await pg.keyboard.press('Escape')
 
-        # Yuki Assist: permission prompt, action, log
         await pg.evaluate("__yuki.wm.open('assist')"); await pg.wait_for_timeout(500)
         await pg.fill('#aIn', 'schedule team sync tomorrow at 10am'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
         check('Assist asks permission before acting', await pg.is_visible('.perm') and not await pg.evaluate("__yuki.store.get('events').some(e => e.title === 'Team sync')"))
@@ -486,7 +452,6 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/25-assist.png')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Workflows: build one, run it from Command
         await pg.evaluate("__yuki.wm.open('settings','workflows')"); await pg.wait_for_timeout(400)
         await pg.click('#wfNew'); await pg.fill('#wfName', 'Evening'); await pg.select_option('[data-t="0"]', 'night'); await pg.wait_for_timeout(200)
         await pg.select_option('[data-v="0"]', 'on'); await pg.click('#wfForm .btn.pri'); await pg.wait_for_timeout(300)
@@ -496,13 +461,11 @@ async def main():
         check('custom workflow runs from Command', await pg.evaluate("document.documentElement.dataset.night") == 'on')
         await pg.evaluate("__yuki.store.set('quick.nightLight', false)")
 
-        # Screenshot saves a PNG into Pictures/Screenshots
         await pg.evaluate("__yuki.wm.open('screenshot')"); await pg.wait_for_timeout(400)
         await pg.click('#sGo'); await pg.wait_for_timeout(1200)
         check('Screenshot saves a PNG layout snapshot', await pg.evaluate("(async () => (await __yuki.vfs.list('/Pictures/Screenshots')).some(f => f.name.endsWith('.png')))()"))
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Custom wallpaper: Ensō is the default; your own picture via Settings and via Files
         check('default wallpaper is Ensō', await pg.evaluate("__yuki.store.get('appearance.wallpaper')") == 'ink' and await pg.evaluate("!!document.querySelector('#wp canvas')"))
         import base64, io
         from PIL import Image as _I
@@ -537,18 +500,16 @@ async def main():
         check('Files → right-click → Set as wallpaper', await pg.evaluate("__yuki.store.get('appearance.wallpaper')") == 'custom')
         await pg.evaluate("__yuki.store.set('appearance.wallpaper','ink'); __yuki.wm.close(__yuki.wm.front())")
 
-        # Regression: after a space switch, windows must stay above desktop widgets
         await pg.evaluate("__yuki.wm.open('files')"); await pg.wait_for_timeout(500)
         await pg.evaluate("(() => { const w = __yuki.wm.front().el; w.style.left = '20px'; w.style.top = '20px'; })()")
         await pg.keyboard.press('Alt+3'); await pg.wait_for_timeout(900); await pg.keyboard.press('Alt+1'); await pg.wait_for_timeout(1100)
         check('windows stay above widgets after switching spaces', await pg.evaluate("(() => { const r = document.querySelector('#widgets .wd').getBoundingClientRect(); const el = document.elementFromPoint(r.left + 30, r.top + 30); return !!el?.closest('.win'); })()"))
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Web + Software
         await pg.evaluate("__yuki.wm.open('web')"); await pg.wait_for_timeout(500)
         check('Web app opens with an address bar', await pg.is_visible('#wIn'))
         check('Web opens with an empty address bar', await pg.input_value('#wIn') == '')
-        await ctx.route('https://www.google.com/**', lambda r: r.fulfill(status=200, body='ok'))  # tests run offline
+        await ctx.route('https://www.google.com/**', lambda r: r.fulfill(status=200, body='ok'))
         await pg.fill('#wIn', 'manga ink pens')
         async with ctx.expect_page() as newp: await pg.keyboard.press('Enter')
         np = await newp.value
@@ -581,7 +542,6 @@ async def main():
         await ctx.close()
         stage2_errors += e9
 
-        # ================= 0.6: 100 features — Care, new apps, desktop power, Files/Notes, Command, security =================
         ctx, pg, e10 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 4, 'firstRun': False})})
         await pg.evaluate("(async () => { const r = await navigator.storage.getDirectory(); for await (const [n] of r.entries()) await r.removeEntry(n, {recursive:true}); localStorage.setItem('yuki.shell-lab', JSON.stringify({version:4, firstRun:false})); })()")
         await pg.reload(); await pg.wait_for_function("window.__yuki !== undefined"); await pg.wait_for_timeout(400)
@@ -593,7 +553,6 @@ async def main():
             check(f'{app}: opens and every control is named', (await pg.evaluate(FRONT))['app'] == app and not bad, bad[:2])
             await pg.evaluate("__yuki.wm.close(__yuki.wm.front())"); await pg.wait_for_timeout(120)
 
-        # Yuki Care: duplicates found by content, Optimise moves copies to Trash, benchmarks, Boost, FPS overlay
         await pg.evaluate("(async () => { const v = __yuki.vfs; await v.write('/Documents/dup-a.txt', 'same content here', {overwrite:true}); await v.write('/Pictures/dup-b.txt', 'same content here', {overwrite:true}); })()")
         await pg.evaluate("__yuki.wm.open('care')"); await pg.wait_for_selector('.score', timeout=8000)
         check('Care shows a health score and finds the duplicate by content', 'dup-a.txt' in (await pg.text_content('#care')) or 'dup-b.txt' in (await pg.text_content('#care')))
@@ -614,7 +573,6 @@ async def main():
         check('Ctrl Shift F shows the live FPS overlay', await pg.is_visible('#perfhud') and 'fps' in (await pg.text_content('#perfhud')))
         await pg.keyboard.press('Control+Shift+f'); await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Calculator, converter, history
         await pg.evaluate("__yuki.wm.open('calculator')"); await pg.wait_for_timeout(300)
         await pg.fill('#kExpr', '2+3*4'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
         check('Calculator: 2+3*4 = 14 and goes to history', await pg.input_value('#kExpr') == '14' and await pg.evaluate("__yuki.store.get('lists').calcHistory[0]?.r") == '14')
@@ -622,7 +580,6 @@ async def main():
         check('Calculator converts 10 km to miles', (await pg.text_content('#cvB')).startswith('6.21'))
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Clock: world clock, alarm, stopwatch
         await pg.evaluate("__yuki.wm.open('clock')"); await pg.wait_for_timeout(300)
         await pg.select_option('#wcAdd', label='Tokyo'); await pg.wait_for_timeout(200)
         check('Clock adds a world city', 'Tokyo' in (await pg.text_content('#wc')))
@@ -632,14 +589,12 @@ async def main():
         check('Stopwatch runs', (await pg.text_content('#swT')) != '00:00.00')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Focus: Silent while focusing, restored after
         await pg.evaluate("__yuki.wm.open('focus')"); await pg.wait_for_timeout(300); await pg.click('#fGo'); await pg.wait_for_timeout(300)
         check('Focus starts a round and turns on Silent', await pg.evaluate("__yuki.ctx.focus.state().running && __yuki.store.get('notifications.silent')"))
         await pg.click('#fStop'); await pg.wait_for_timeout(200)
         check('Stopping Focus restores Silent as it was', await pg.evaluate("!__yuki.ctx.focus.state().running && !__yuki.store.get('notifications.silent')"))
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Text Editor: write, save as, find & replace
         await pg.evaluate("__yuki.wm.open('editor')"); await pg.wait_for_timeout(300)
         await pg.fill('#eT', 'ink ink paper'); await pg.keyboard.press('Control+s'); await pg.wait_for_timeout(200)
         await pg.fill('#dIn', 'draft.txt'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
@@ -651,7 +606,6 @@ async def main():
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())"); await pg.wait_for_timeout(200)
         if await pg.is_visible('#dOk'): await pg.click('#dOk')
 
-        # Photos: edit with the Ink look and save a copy
         await pg.evaluate("__yuki.wm.open('photos')"); await pg.wait_for_selector('.pcell', timeout=5000)
         await pg.click('.pcell'); await pg.wait_for_selector('#pEdit'); await pg.click('#pEdit'); await pg.wait_for_selector('#eCv')
         await pg.click('[data-g=mode] [data-v=ink]'); await pg.click('[data-a=rr]'); await pg.wait_for_timeout(300)
@@ -660,7 +614,6 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/31-photos.png')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Desktop power: tile, overview, show desktop, keep on top
         await pg.evaluate("__yuki.wm.open('notes'); __yuki.wm.open('files'); __yuki.wm.open('calculator')"); await pg.wait_for_timeout(600)
         await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(600)
         check('Alt T tiles windows without overlap', await pg.evaluate("(() => { const r = __yuki.wm.visible().map(w => w.el.getBoundingClientRect()); for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; if (!(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)) return false; } return r.length === 3; })()"))
@@ -676,7 +629,6 @@ async def main():
         await pg.evaluate("__yuki.wm.setOnTop(__yuki.wm.byApp('calculator'), true); __yuki.wm.focus(__yuki.wm.byApp('files'))"); await pg.wait_for_timeout(100)
         check('Keep on top stays above the focused window', await pg.evaluate("+__yuki.wm.byApp('calculator').el.style.zIndex > +__yuki.wm.byApp('files').el.style.zIndex"))
 
-        # Emoji + clipboard history insert into the field you were typing in
         await pg.evaluate("__yuki.wm.focus(__yuki.wm.byApp('notes'))"); await pg.wait_for_timeout(200)
         await pg.click('#nText'); await pg.keyboard.press('End'); await pg.keyboard.press('Alt+.'); await pg.wait_for_timeout(200)
         await pg.keyboard.type('fire'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)
@@ -689,7 +641,6 @@ async def main():
         check('Notes can pin a note', await pg.evaluate("__yuki.store.get('lists').pinnedNotes.length") == 1)
         await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w))"); await pg.wait_for_timeout(300)
 
-        # Files: star, multi-select, bulk rename, Quick Look, properties
         await pg.evaluate("(async () => { for (const n of ['a','b','c']) await __yuki.vfs.write('/Downloads/shot-' + n + '.txt', n, {overwrite:true}); })()")
         await pg.evaluate("__yuki.wm.open('files','/Downloads')"); await pg.wait_for_timeout(500)
         await pg.click('#fList tr:has-text("shot-a.txt")'); await pg.keyboard.press('Space'); await pg.wait_for_timeout(300)
@@ -710,14 +661,12 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/33-files-starred.png')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Desktop icons + default apps
         await pg.evaluate("__yuki.vfs.write('/Desktop/Todo.txt', 'hello', {overwrite:true})"); await pg.wait_for_timeout(500)
         check('Files in the Desktop folder appear as desktop icons', await pg.is_visible('.dicon[aria-label="Todo.txt"]'))
         await pg.dblclick('.dicon[aria-label="Todo.txt"]'); await pg.wait_for_timeout(400)
         check('Double-click opens a .txt with the default app (Notes)', (await pg.evaluate(FRONT))['app'] == 'notes')
         await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w))")
 
-        # Command answers + quick capture
         async def cmd(q):
             await pg.keyboard.press('Control+k'); await pg.fill('#cmdq', q); await pg.wait_for_timeout(200)
             return await pg.text_content('#cmdres')
@@ -732,7 +681,6 @@ async def main():
         await cmd('task call the printer'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
         check('Command “task …” adds a task to this space', await pg.evaluate("__yuki.flow.current().tasks.some(t => t.text === 'call the printer')"))
 
-        # Settings: taskbar on top moves the work area; 12-hour clock
         await pg.evaluate("__yuki.ctx.setPrefs({'taskbar.position': 'top', 'clock.format': '12'})"); await pg.wait_for_timeout(300)
         check('Taskbar can move to the top', await pg.evaluate("document.querySelector('#taskbar').getBoundingClientRect().top < 40"))
         await pg.evaluate("__yuki.wm.open('notes')"); await pg.keyboard.press('Alt+ArrowUp'); await pg.wait_for_timeout(400)
@@ -747,7 +695,6 @@ async def main():
         check('Square “manga panel” corners', await pg.evaluate("document.documentElement.dataset.corners") == 'square')
         await pg.evaluate("__yuki.wm.close(__yuki.wm.front())")
 
-        # Security: PIN set through Settings, wrong PIN refused, right PIN unlocks; never stored in plain text
         await pg.evaluate("__yuki.wm.open('settings','security')"); await pg.wait_for_timeout(300)
         await pg.click('#pSet'); await pg.fill('#dIn', '2468'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200); await pg.fill('#dIn', '2468'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1500)
         check('PIN saved only as a hash', await pg.evaluate("(() => { const p = __yuki.store.get('pin'); return !!p && !JSON.stringify(localStorage).includes('2468'); })()"))
@@ -759,7 +706,6 @@ async def main():
         check('Right PIN unlocks', not await pg.evaluate("__yuki.lock.locked()"))
         await pg.evaluate("__yuki.store.set('pin', null)")
 
-        # Backup downloads a real file
         await pg.evaluate("__yuki.wm.open('settings','backup')"); await pg.wait_for_timeout(300)
         async with pg.expect_download() as dl: await pg.click('#bkGo')
         d = await dl.value
@@ -767,7 +713,6 @@ async def main():
         await ctx.close()
         stage2_errors += e10
 
-        # ================= 0.7 signatures: Ensō Clock, Panel Mode, Zen, Shelf, speech bubbles =================
         ctx, pg, e11 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 5, 'firstRun': False})})
         await unlock(pg)
         await pg.evaluate("__yuki.store.set('appearance.wallpaper','enso-clock')"); await pg.wait_for_timeout(500)
@@ -796,7 +741,6 @@ async def main():
         check('Welcome introduces the YUKI-only features', await pg.evaluate("document.querySelectorAll('.sigcard').length") == 5)
         bad = await unnamed_controls(pg); check('Welcome controls are named', not bad, bad[:2])
         await pg.screenshot(path=f'{SHOTS}/43-welcome.png')
-        # live layer
         await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w))")
         await pg.keyboard.press('Control+k'); await pg.keyboard.type('timer 5 min'); await pg.wait_for_timeout(300); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700)
         check('A timer shows as a live activity in the Yuki Pill', await pg.is_visible('#pill .pillmin') and ':' in (await pg.text_content('#pill .pillmin')))
@@ -816,7 +760,6 @@ async def main():
         await pg.evaluate("__yuki.ctx.setList('snippets', [{k: ';addr', v: '12 Park Road'}]); __yuki.wm.open('notes')"); await pg.wait_for_timeout(600)
         await pg.click('#wins textarea'); await pg.keyboard.type('Send to ;addr '); await pg.wait_for_timeout(200)
         check('Snippets expand while typing', '12 Park Road' in await pg.evaluate("document.querySelector('#wins textarea').value"))
-        # Machines + Windows apps
         await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w)); __yuki.wm.open('machines')"); await pg.wait_for_timeout(500)
         og = await pg.text_content('.ogrid'); check('Machines lists Windows, Linux and YUKI', all(x in og for x in ['Windows 11', 'Ubuntu', 'YUKI OS', 'FreeBSD']))
         await pg.click('.ocard[data-os="win11"]'); await pg.wait_for_timeout(200)
@@ -831,7 +774,6 @@ async def main():
         await pg.evaluate("__yuki.vfs.write('/Downloads/Setup.exe', 'MZ', {overwrite: true}).then(() => __yuki.ctx.openFile('/Downloads/Setup.exe'))"); await pg.wait_for_timeout(800)
         check('Opening a .exe explains Windows apps', 'Bottles' in (await pg.evaluate("document.body.innerText")) and 'Valorant' in (await pg.evaluate("document.body.innerText")))
         bad = await unnamed_controls(pg); check('Windows apps page controls are named', not bad, bad[:2])
-        # YUKI Office + Shield
         await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w)); __yuki.wm.open('write')"); await pg.wait_for_timeout(500)
         await pg.click('#wPage h1'); await pg.keyboard.press('Control+a'); await pg.keyboard.type('Launch plan'); await pg.keyboard.press('Enter')
         await pg.keyboard.type('Ship it '); await pg.keyboard.press('Control+b'); await pg.keyboard.type('today'); await pg.keyboard.press('Control+b'); await pg.wait_for_timeout(200)
@@ -879,7 +821,6 @@ async def main():
         await ctx.close()
         stage2_errors += e11
 
-        # 12 — phone viewport
         ctx, pg, e4 = await fresh(b, url, vp=(390, 844), storage={'yuki.shell-lab': json.dumps({'version': 1, 'firstRun': False})})
         await unlock(pg)
         await pg.evaluate("__yuki.wm.open('settings')"); await pg.wait_for_timeout(300)
@@ -890,7 +831,6 @@ async def main():
         await pg.screenshot(path=f'{SHOTS}/07-phone.png')
         await ctx.close()
 
-        # 13 — light theme lock + desktop render, no errors anywhere
         ctx, pg, e5 = await fresh(b, url, storage={'yuki.shell-lab': json.dumps({'version': 1, 'firstRun': False, 'appearance': {'theme': 'light'}})})
         await unlock(pg)
         await pg.evaluate("__yuki.wm.open('about')"); await pg.wait_for_timeout(400)

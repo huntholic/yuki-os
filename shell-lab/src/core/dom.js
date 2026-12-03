@@ -1,23 +1,19 @@
-// DOM helpers. All user-facing strings go through esc() or textContent.
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const pad2 = n => String(n).padStart(2, '0');
 let FMT = '24', SECS = false;
-/** Clock format from Settings: '24' or '12', optional seconds (taskbar only). */
 export function setClockFormat(f, secs) { FMT = f === '12' ? '12' : '24'; SECS = !!secs; }
 export const hhmm = d => FMT === '12' ? `${d.getHours() % 12 || 12}:${pad2(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}` : pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 export const clockText = d => SECS ? hhmm(d).replace(/^(\d+:\d+)/, `$1:${pad2(d.getSeconds())}`) : hhmm(d);
 export const longDate = d => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
-/** Build an element from an HTML string (trusted template, escaped values). */
 export function el(html) {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
 }
 
-/** Roving tabindex for a toolbar/list: arrows move focus among `selector` items inside `container`. */
 export function roving(container, selector, { orientation = 'horizontal' } = {}) {
   const prev = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp';
   const next = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown';

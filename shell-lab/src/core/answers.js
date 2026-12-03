@@ -1,9 +1,6 @@
-// Extra Yuki Command answers. Each returns null or {title, copy, subtitle?, extra?}.
-
 const pad = n => String(n).padStart(2, '0');
 const MS_DAY = 86400000;
 
-// ---- colours: "#1e90ff", "rgb(30,144,255)", "hsl 210 100 56" ----
 export function colour(q) {
   const t = q.trim().toLowerCase();
   let r, g, b, m;
@@ -25,7 +22,6 @@ export function colour(q) {
   return { title: `${hex} · rgb(${r}, ${g}, ${b}) · ${hsl}`, copy: hex, subtitle: 'Colour · Enter copies hex', swatch: hex };
 }
 
-// ---- time zones: "time in tokyo" ----
 export const ZONES = {
   london: 'Europe/London', paris: 'Europe/Paris', berlin: 'Europe/Berlin', madrid: 'Europe/Madrid', rome: 'Europe/Rome', moscow: 'Europe/Moscow', istanbul: 'Europe/Istanbul',
   dubai: 'Asia/Dubai', delhi: 'Asia/Kolkata', mumbai: 'Asia/Kolkata', india: 'Asia/Kolkata', kolkata: 'Asia/Kolkata', bangalore: 'Asia/Kolkata', karachi: 'Asia/Karachi', dhaka: 'Asia/Dhaka',
@@ -44,7 +40,6 @@ export function timeIn(q, now = new Date()) {
   return { title: `${name}: ${f}`, copy: f, subtitle: tz };
 }
 
-// ---- dates: "days until 25 dec", "today + 45 days", "date in 3 weeks" ----
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function parseDay(s, now) {
   let m = s.match(/^(\d{1,2})\s*([a-z]{3})[a-z]*(?:\s+(\d{4}))?$/) || s.match(/^([a-z]{3})[a-z]*\s+(\d{1,2})(?:\s+(\d{4}))?$/);
@@ -80,7 +75,6 @@ export function dateMath(q, now = new Date()) {
   return null;
 }
 
-// ---- password / random / uuid (crypto-strong) ----
 const rnd = n => { const a = new Uint32Array(1); globalThis.crypto.getRandomValues(a); return a[0] % n; };
 export function password(q) {
   const m = q.trim().toLowerCase().match(/^(?:password|pass|pw)(?:\s+(\d{1,3}))?$/); if (!m) return null;
@@ -105,7 +99,6 @@ export function random(q) {
   return null;
 }
 
-// ---- percent: "18% of 2500", "250 is what % of 1000", "1000 + 18%" ----
 const num = s => +s.replace(/,/g, '');
 const nice = v => (Math.round(v * 1e6) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 });
 export function percent(q) {
@@ -116,7 +109,6 @@ export function percent(q) {
   return null;
 }
 
-// ---- text tools: "base64 hello", "decode base64 aGVsbG8=", "count words …", "upper …", "lower …", "title …" ----
 const b64e = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
 export function textTool(q) {
@@ -135,7 +127,6 @@ export function textTool(q) {
   return { title: v.length > 90 ? v.slice(0, 90) + '…' : v, copy: v, subtitle: cmd[0].toUpperCase() + cmd.slice(1) + ' · Enter copies' };
 }
 
-// ---- quick capture: "note buy milk", "task call mom tomorrow", "say hello" ----
 export function capture(q) {
   const m = q.match(/^\s*(note|task|todo|say|read)\s*:?\s+(.+)$/i); if (!m) return null;
   const k = m[1].toLowerCase();

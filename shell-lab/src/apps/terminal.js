@@ -1,4 +1,3 @@
-// Yuki Terminal — a real shell over the YUKI file system and shell services (not a system shell).
 import { $, esc } from '../core/dom.js';
 import { normalize, join, dirname, basename, TYPE_LABEL } from '../core/vfs.js';
 import { evaluate, format } from '../core/calc.js';
@@ -99,7 +98,7 @@ export function terminalApp(ctx) {
             const m = (await vfs.list(dir)).filter(f => f.name.toLowerCase().startsWith(stem.toLowerCase()));
             if (m.length === 1) { parts[parts.length - 1] = last.slice(0, last.length - stem.length) + (m[0].name.includes(' ') ? `"${m[0].name}"` : m[0].name) + (m[0].kind === 'dir' ? '/' : ''); input.value = parts.join(' '); }
             else if (m.length) print(m.map(f => f.name).join('   '), 'dim');
-          } catch { /* no completion */ }
+          } catch {}
         }
       });
       termEl.addEventListener('click', () => { if (!getSelection()?.toString()) input.focus(); });

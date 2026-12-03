@@ -1,10 +1,9 @@
-/* YUKI shell lab — base. Depends on tokens.css (generated). */
 :root{
-  --t-xs:calc(var(--fs) * .786);  /* 11 @14 */
-  --t-sm:calc(var(--fs) * .857);  /* 12 */
-  --t-md:calc(var(--fs) * .929);  /* 13 */
-  --t-lg:calc(var(--fs) * 1.214); /* 17 */
-  --t-xl:calc(var(--fs) * 1.571); /* 22 */
+  --t-xs:calc(var(--fs) * .786);
+  --t-sm:calc(var(--fs) * .857);
+  --t-md:calc(var(--fs) * .929);
+  --t-lg:calc(var(--fs) * 1.214);
+  --t-xl:calc(var(--fs) * 1.571);
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -24,11 +23,8 @@ svg.i.lg{width:20px;height:20px;stroke-width:1.5}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px;border:3px solid transparent;background-clip:padding-box}
 
-/* Reduced motion: system preference handled in JS (data-motion), so one rule covers both. */
 html[data-motion=reduced] *,html[data-motion=reduced] *::before,html[data-motion=reduced] *::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}
-/* Reduced transparency: solid chrome, no backdrop blur. */
 html[data-transparency=reduced]{--glass:var(--win)}
 html[data-transparency=reduced] .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-/* Touch: larger targets. */
 html[data-pointer=coarse] .ibtn{width:44px;height:44px}
 html[data-pointer=coarse] .btn{height:44px}

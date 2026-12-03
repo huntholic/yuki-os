@@ -1,4 +1,3 @@
-// YUKI Slides — presentations with manga-panel themes, a real presenter view, and PDF export.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -7,13 +6,11 @@ import { basename } from '../core/vfs.js';
 export const LAYOUTS = { title: 'Title', content: 'Title + points', two: 'Two columns', section: 'Section', quote: 'Quote', big: 'Big number' };
 export const THEMES = { ink: 'Ink (white on black)', paper: 'Paper (black on white)', tone: 'Screentone', speed: 'Speed lines' };
 export const newDeck = () => ({ v: 1, theme: 'ink', slides: [{ layout: 'title', title: 'Your big idea', body: 'One line that says why it matters', notes: '' }] });
-/** Validate untrusted deck JSON. */
 export function cleanDeck(d) {
   if (!d || !Array.isArray(d.slides)) throw new Error('This isn’t a YUKI Slides file.');
   const s = v => String(v ?? '').slice(0, 5000);
   return { v: 1, theme: THEMES[d.theme] ? d.theme : 'ink', slides: d.slides.slice(0, 300).map(x => ({ layout: LAYOUTS[x.layout] ? x.layout : 'content', title: s(x.title), body: s(x.body), body2: s(x.body2), notes: s(x.notes) })) };
 }
-/** One slide → HTML (shared by editor, thumbnails, presenter and PDF). */
 export function slideHtml(sl, theme, edit = false) {
   const ce = f => edit ? ` contenteditable="true" data-f="${f}" spellcheck="true" role="textbox" aria-label="${f === 'title' ? 'Slide title' : f === 'body2' ? 'Right column' : 'Slide text'}"` : '';
   const pts = t => esc(t).split('\n').filter(l => l.trim()).map(l => `<li>${l}</li>`).join('');
@@ -86,7 +83,6 @@ export function slidesApp(ctx) {
         { label: 'Copy outline as text', icon: 'copy', run: () => ctx.copyText(deck.slides.map((s, i) => `${i + 1}. ${s.title}\n${s.body.split('\n').map(l => '   - ' + l).join('\n')}`).join('\n\n'), 'Outline copied') },
       ], r.right - 260, r.bottom + 4, { label: 'Export' }); };
 
-      // ---- Present: full screen, page-turn between slides, presenter strip with notes + timer (P) ----
       $('#pPlay', body).onclick = () => present(cur);
       function present(start) {
         let i = start, t0 = Date.now(), notes = false;

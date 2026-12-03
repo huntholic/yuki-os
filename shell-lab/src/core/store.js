@@ -1,6 +1,3 @@
-// Versioned preference store with migrations, corruption recovery and change events.
-// Storage is injected so the same code runs in tests (Map) and the browser (localStorage).
-
 import { defaultSpaces } from './spaces.js';
 import { prefDefaults, sanitizePrefs, sanitizeLists } from './prefs.js';
 
@@ -10,7 +7,7 @@ export const DEFAULTS = Object.freeze({
   version: SCHEMA_VERSION,
   appearance: { theme: 'dark', accent: 'mono', wallpaper: 'ink', transparency: 'full', customWall: '', wallFit: 'fill', wallMono: true, showRefs: false },
   accessibility: { contrast: 'normal', fontSize: 14, density: 'normal', motion: 'system' },
-  windows: {},            // last geometry per app id
+  windows: {},
   pinned: ['files', 'web', 'notes', 'calendar', 'terminal', 'brief', 'settings'],
   firstRun: true,
   notifications: { silent: false, allowUrgent: true, quiet: { enabled: false, start: '22:00', end: '07:00' }, perms: {}, volume: 60, sound: true, history: [] },
@@ -24,16 +21,14 @@ export const DEFAULTS = Object.freeze({
   events: [],
   workflows: [],
   assist: { perms: {}, log: [] },
-  memoryLane: { content: null },   // null = not asked yet · true/false = user's choice
+  memoryLane: { content: null },
   vfsSeeded: false,
   prefs: prefDefaults(),
   lists: {},
-  pin: null,          // {salt, hash, iter} — PBKDF2; never the PIN itself
+  pin: null,
 });
 
-/** Migrations from older shapes. Each takes the raw object and returns the next version. */
 export const MIGRATIONS = {
-  // v0 = the audited prototype shape: flat keys {theme, wall, fs, density, motion, accent, contrast}
   0: raw => ({
     version: 1,
     appearance: {
@@ -49,12 +44,8 @@ export const MIGRATIONS = {
       motion: raw.motion === 'reduced' ? 'reduced' : 'system',
     },
   }),
-  // v1 → v2: Stage 2 adds notifications, quick panel, Yuki Flow, recent items, clipboard. Existing data is kept.
   1: raw => ({ ...raw, version: 2 }),
-  // v2 → v3: Stage 3–4 adds calendar events, custom workflows, Yuki Assist permissions, Memory Lane consent.
   2: raw => ({ ...raw, version: 3, ...(JSON.stringify(raw.pinned) === JSON.stringify(['welcome', 'settings', 'about']) ? { pinned: ['files', 'notes', 'calendar', 'terminal', 'brief', 'settings'] } : {}) }),
-  // v3 → v4: Web app added; pin it only if the person still has the v3 default pins
-  // v4 → v5: 0.6 adds typed prefs + lists; nothing to move
   4: raw => ({ ...raw, version: 5 }),
   3: raw => ({ ...raw, version: 4, ...(JSON.stringify(raw.pinned) === JSON.stringify(['files', 'notes', 'calendar', 'terminal', 'brief', 'settings']) ? { pinned: ['files', 'web', 'notes', 'calendar', 'terminal', 'brief', 'settings'] } : {}) }),
 };
@@ -69,7 +60,6 @@ function merge(base, over) {
 }
 const clone = v => JSON.parse(JSON.stringify(v));
 
-/** Validate + coerce known fields so bad data can't break the UI. */
 export function sanitize(s) {
   const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
   const a = s.appearance, x = s.accessibility;
@@ -91,7 +81,6 @@ export function sanitize(s) {
   const bool = (v, d) => (typeof v === 'boolean' ? v : d);
   const hm = (v, d) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
   const num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d);
-  // notifications
   const n = isObj(s.notifications) ? s.notifications : (s.notifications = clone(DEFAULTS.notifications));
   n.silent = bool(n.silent, false); n.allowUrgent = bool(n.allowUrgent, true); n.sound = bool(n.sound, true);
   n.quiet = isObj(n.quiet) ? n.quiet : {};
@@ -99,10 +88,8 @@ export function sanitize(s) {
   n.perms = isObj(n.perms) ? Object.fromEntries(Object.entries(n.perms).filter(([, v]) => ['allow', 'center', 'off'].includes(v))) : {};
   n.volume = num(n.volume, 0, 100, 60);
   n.history = (Array.isArray(n.history) ? n.history : []).filter(h => isObj(h) && typeof h.title === 'string' && typeof h.time === 'number').slice(0, 100);
-  // quick panel
   const q = isObj(s.quick) ? s.quick : (s.quick = clone(DEFAULTS.quick));
   q.brightness = num(q.brightness, 30, 100, 100); q.nightLight = bool(q.nightLight, false);
-  // flow
   const f = isObj(s.flow) ? s.flow : (s.flow = clone(DEFAULTS.flow));
   const WT = ['clock', 'tasks', 'note', 'status'];
   f.spaces = (Array.isArray(f.spaces) ? f.spaces : []).filter(sp => isObj(sp) && typeof sp.id === 'string' && typeof sp.name === 'string').slice(0, 9).map(sp => ({
@@ -135,16 +122,13 @@ export function sanitize(s) {
   return s;
 }
 
-/**
- * @param {{key:string, storage:{getItem(k:string):string|null,setItem(k:string,v:string):void,removeItem(k:string):void}}} opts
- */
 export function createStore({ key, storage }) {
   const listeners = new Set();
   let state = load();
 
   function load() {
     let raw = null;
-    try { raw = storage.getItem(key); } catch { /* storage blocked */ }
+    try { raw = storage.getItem(key); } catch {}
     if (!raw) return sanitize(clone(DEFAULTS));
     try {
       let data = JSON.parse(raw);
@@ -158,7 +142,7 @@ export function createStore({ key, storage }) {
       }
       return sanitize(merge(clone(DEFAULTS), data));
     } catch (e) {
-      try { storage.setItem(key + '.corrupt', raw); } catch { /* ignore */ }
+      try { storage.setItem(key + '.corrupt', raw); } catch {}
       return sanitize(clone(DEFAULTS));
     }
   }
@@ -168,7 +152,6 @@ export function createStore({ key, storage }) {
   }
 
   return {
-    /** @param {string} [path] dot path */
     get(path) {
       if (!path) return clone(state);
       return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), state);
@@ -187,7 +170,7 @@ export function createStore({ key, storage }) {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     reset() {
       state = sanitize(clone(DEFAULTS));
-      try { storage.removeItem(key); } catch { /* ignore */ }
+      try { storage.removeItem(key); } catch {}
       persist();
       for (const fn of listeners) fn('*', state);
     },

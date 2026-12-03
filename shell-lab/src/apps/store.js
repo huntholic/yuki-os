@@ -1,14 +1,9 @@
-// YUKI Store — one place to find apps. Web versions install right now (as YUKI web apps);
-// desktop apps install from Flathub in YUKI OS.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
 import { APPS, CATS, FEATURED, search, byId, installCmd } from '../core/catalog.js';
 import { addWebApp, openExternal } from './web.js';
 
-// Black-and-white tile art, seeded from the app id: screentone, speed lines, stripes or ink.
-// Real app icons: Flathub's own icon for desktop apps, the site's touch icon for web apps.
-// If one can't load (offline, blocked), the black-and-white monogram underneath stays.
 const iconUrl = a => a.fp ? `https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/${a.fp}.png` : a.web ? `https://${new URL(a.web).host}/apple-touch-icon.png` : '';
 function tile(a, size = 56) {
   const u = iconUrl(a);

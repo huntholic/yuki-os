@@ -1,6 +1,3 @@
-// Memory Lane — find files by what you remember: type, time, words. Pure and offline.
-// "the pdf I edited yesterday", "notes from last week about budget", "photos this month".
-
 const TYPE_WORDS = {
   pdf: ['pdf', 'pdfs'], doc: ['doc', 'docs', 'document', 'documents', 'word'], sheet: ['sheet', 'sheets', 'spreadsheet', 'spreadsheets', 'csv', 'excel'],
   slides: ['slides', 'presentation', 'deck'], image: ['image', 'images', 'photo', 'photos', 'picture', 'pictures', 'screenshot', 'screenshots', 'png', 'jpg'],
@@ -13,11 +10,6 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 const DAY = 86400000;
 const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
-/**
- * @param {string} q
- * @param {Date} now
- * @returns {{types:string[], from:number|null, to:number|null, words:string[], labels:string[], newest:boolean}}
- */
 export function parse(q, now = new Date()) {
   let s = ` ${String(q).toLowerCase().replace(/[“”"'?!.,]/g, ' ')} `;
   const labels = [], types = [];
@@ -54,10 +46,6 @@ export function parse(q, now = new Date()) {
   return { types, from, to, words, labels, newest };
 }
 
-/**
- * Score an index entry against a parsed query. -1 = excluded.
- * @param {{name:string, path:string, type:string, modified:number, text?:string}} e
- */
 export function score(e, p) {
   if (p.types.length && !p.types.includes(e.type)) return -1;
   if (p.from != null && (e.modified < p.from || e.modified >= p.to)) return -1;
@@ -83,5 +71,4 @@ export function search(q, entries, now = new Date()) {
   return { parsed: p, results: res.map(r => r.e) };
 }
 
-/** A query "looks like" Memory Lane if it mentions a file type or a time. */
 export const looksLikeFileQuery = q => { const p = parse(q); return p.types.length > 0 || p.from != null || /\b(file|files|document|pdf|photo|note)s?\b/i.test(q); };

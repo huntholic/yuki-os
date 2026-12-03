@@ -1,8 +1,3 @@
-"""Render the edited YUKI film from captured footage (tools/demo/capture.py).
-
-python3 tools/demo/film/render.py            → docs/media/yuki-film.mp4
-python3 tools/demo/film/render.py --stills   → a few full-size test frames in /tmp/yuki-film/stills
-"""
 import asyncio, functools, http.server, json, os, shutil, subprocess, sys, threading, wave
 import numpy as np
 from playwright.async_api import async_playwright
@@ -13,7 +8,7 @@ WORK = '/tmp/yuki-film'
 FPS = 30
 ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', str(FPS)]
 
-CHAPTERS = [  # id, title, line under it, chip name
+CHAPTERS = [
     ('s1-desktop', 'A calm desktop', 'One taskbar, your spaces and a quiet tray. Nothing blinks for attention.', 'Desktop'),
     ('s2-command', 'Find anything', 'Ctrl K for apps, files, maths and units. Timers live in the Pill at the top.', 'Yuki Command'),
     ('s3-write', 'Write, and keep it', 'A word processor that saves real .docx files.', 'Write'),
@@ -33,7 +28,7 @@ def scenes():
     for i, (sid, title, sub, short) in enumerate(CHAPTERS, 1):
         meta = json.load(open(f'{WORK}/raw/{sid}/meta.json'))
         n = len([f for f in os.listdir(f'{WORK}/raw/{sid}') if f.endswith('.jpg')])
-        speed = min(1.25, max(1.0, meta['length'] / 14))       # only long scenes play a touch faster
+        speed = min(1.25, max(1.0, meta['length'] / 14))
         out.append({'id': sid, 'kind': 'footage', 'index': i, 'total': len(CHAPTERS), 'title': title, 'sub': sub, 'short': short, 'speed': speed,
                     'sounds': [[k, t / speed] for k, t in meta.get('sounds', [])],
                     'length': round(meta['length'] / speed, 2), 'events': [{**e, 't': e['t'] / speed} for e in meta['events']], 'frames': n})
@@ -42,11 +37,10 @@ def scenes():
 
 
 def sfx(scenes_, sr=48000):
-    """Soft keyboard taps and mouse clicks at the moments they happened in the footage."""
     total = sum(s['length'] for s in scenes_); out = np.zeros(int(total * sr) + sr); rng = np.random.default_rng(3)
     def tap(kind):
         n = int((.045 if kind != 'click' else .03) * sr); t = np.arange(n) / sr
-        noise = rng.standard_normal(n); hp = np.diff(noise, prepend=0)                  # bright, papery tick
+        noise = rng.standard_normal(n); hp = np.diff(noise, prepend=0)
         body = np.sin(2 * np.pi * (rng.uniform(1700, 2300) if kind == 'key' else 1300 if kind == 'space' else 3200) * t)
         env = np.exp(-t * (95 if kind == 'key' else 70 if kind == 'space' else 160))
         v = (.55 * hp + .45 * body) * env
@@ -61,7 +55,6 @@ def sfx(scenes_, sr=48000):
 
 
 def music(total, path, fx=None):
-    """A soft ambient pad, generated here (no third-party audio). Am9 → Fmaj7 → Cmaj7 → G6."""
     sr = 48000; n = int(total * sr); t = np.arange(n) / sr
     chords = [[57, 64, 67, 71, 76], [53, 60, 64, 69, 76], [48, 55, 64, 67, 71], [55, 62, 64, 71, 74]]
     hz = lambda m: 440 * 2 ** ((m - 69) / 12)
@@ -74,7 +67,6 @@ def music(total, path, fx=None):
             f = hz(m) * (1 + 0.0015 * np.sin(2 * np.pi * 0.11 * t + j))
             v = (0.55 if j == 0 else 0.32) * (1 + 0.15 * np.sin(2 * np.pi * (0.07 + 0.02 * j) * t))
             out += env * v * (np.sin(2 * np.pi * f * t) + 0.18 * np.sin(4 * np.pi * f * t + 0.3))
-    # gentle echo for space
     for d, g in [(0.37, .28), (0.71, .17), (1.13, .1)]:
         k = int(d * sr); out[k:] += g * out[:-k]
     out /= np.max(np.abs(out)) + 1e-9

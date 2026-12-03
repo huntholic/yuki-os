@@ -1,6 +1,3 @@
-// Fuzzy matching for Yuki Command.
-// Score tiers: exact (1000) > prefix (800) > word-start (600) > substring (400) > subsequence (≤200). -1 = no match.
-
 const norm = s => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 
 export function score(query, text) {
@@ -13,7 +10,6 @@ export function score(query, text) {
   if (words.some(w => w.startsWith(q))) return 600 - t.indexOf(q);
   const i = t.indexOf(q);
   if (i >= 0) return 400 - i;
-  // subsequence with gap penalty
   let ti = 0, gaps = 0, last = -1;
   for (const ch of q) {
     const j = t.indexOf(ch, ti);
@@ -24,13 +20,6 @@ export function score(query, text) {
   return Math.max(1, 200 - gaps * 5);
 }
 
-/**
- * Rank items by the best score across their searchable fields.
- * @template T
- * @param {string} query
- * @param {T[]} items
- * @param {(item:T)=>string[]} fields
- */
 export function rank(query, items, fields) {
   return items
     .map((item, i) => ({ item, i, s: Math.max(...fields(item).map(f => score(query, f))) }))

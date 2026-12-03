@@ -1,9 +1,6 @@
-// Shared shell UI primitives: context menu, toasts, tooltips.
 import { esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
-
-/** @typedef {{label:string, icon?:string, kbd?:string, run?:()=>void, disabled?:boolean}|'-'} MenuItem */
 
 export function createContextMenu(node) {
   let opener = null;
@@ -17,7 +14,6 @@ export function createContextMenu(node) {
     opener = null;
   }
   const outside = e => { if (!node.contains(e.target)) close(false); };
-  /** @param {MenuItem[]} list */
   function open(list, x, y, { label = 'Menu' } = {}) {
     close(false);
     opener = document.activeElement;
@@ -64,11 +60,10 @@ export function createToaster(node) {
   };
 }
 
-/** Tooltips for any element with data-tip inside root (hover + keyboard focus). */
 export function attachTooltips(root) {
   const tip = document.createElement('div');
   tip.className = 'tip';
-  tip.setAttribute('aria-hidden', 'true'); // the element itself carries aria-label
+  tip.setAttribute('aria-hidden', 'true');
   document.body.append(tip);
   const show = el => {
     tip.textContent = el.dataset.tip;
@@ -85,7 +80,6 @@ export function attachTooltips(root) {
   root.addEventListener('pointerdown', hide);
 }
 
-/** Touch long-press → contextmenu event (touch support where hardware permits). */
 export function enableLongPress(root, ms = 520) {
   let timer = null, start = null;
   root.addEventListener('pointerdown', e => {
@@ -101,7 +95,6 @@ export function enableLongPress(root, ms = 520) {
   root.addEventListener('pointercancel', cancel);
 }
 
-/** Modal dialogs: prompt, confirm, and an area picker for Screenshot. Keyboard and screen-reader friendly. */
 export function createDialogs(node) {
   let busy = null;
   function show(html, label) {

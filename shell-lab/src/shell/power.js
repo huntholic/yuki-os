@@ -1,6 +1,3 @@
-// 0.6 shell features: prefs → look, overview, show desktop, tile, hot corner, focus sessions, alarms, auto-lock,
-// screen time, breaks, wallpaper slideshow, desktop icons, startup apps, emoji + clipboard pickers, read aloud,
-// sounds, low battery, auto-clean, live performance overlay and Boost. Everything is opt-in where it watches you.
 import { $, $$, esc, setClockFormat } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce, trapFocus } from '../core/a11y.js';
@@ -16,7 +13,6 @@ export function createPower(ctx) {
   const root = document.documentElement;
   const P = k => store.get('prefs')[k];
 
-  // ---------- prefs → look ----------
   let layoutKey = '';
   function applyPrefs() {
     const map = { tbpos: 'taskbar.position', tbhide: 'taskbar.autohide', tbalign: 'taskbar.align', corners: 'window.corners', font: 'ui.font', perf: 'ui.performance',
@@ -29,7 +25,6 @@ export function createPower(ctx) {
     const key = `${P('taskbar.position')}|${P('taskbar.autohide')}`; if (key !== layoutKey) { layoutKey = key; requestAnimationFrame(() => wm.relayout()); }
   }
 
-  // ---------- sounds (tiny, generated, off by default) ----------
   let actx = null;
   function sound(kind = 'note') {
     if (!P('ui.sounds')) return;
@@ -40,12 +35,11 @@ export function createPower(ctx) {
       o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + .12);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06 * (store.get('notifications.volume') / 60), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .35);
       o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .4);
-    } catch { /* audio blocked */ }
+    } catch {}
   }
   const post = notifications.post;
   notifications.post = n => { const r = post(n); if (n.priority !== 'low') sound(n.priority === 'urgent' ? 'alarm' : 'note'); return r; };
 
-  // ---------- read aloud ----------
   function say(text) {
     if (!('speechSynthesis' in window)) { toast('Read aloud isn’t available in this browser.', { icon: 'info' }); return; }
     speechSynthesis.cancel();
@@ -54,7 +48,6 @@ export function createPower(ctx) {
     u.rate = P('a11y.rate'); speechSynthesis.speak(u);
   }
 
-  // ---------- overview (Alt+O, hot corner) ----------
   const ov = document.createElement('div'); ov.id = 'overview'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Overview'); document.body.append(ov);
   let release = null;
   function overview(open = ov.hidden) {
@@ -77,14 +70,12 @@ export function createPower(ctx) {
     ov.onkeydown = e => { if (e.key === 'Escape') overview(false); };
     draw(''); ov.hidden = false; release = trapFocus(ov, document.activeElement); $('#ovQ', ov).focus();
   }
-  // hot corner: rest the pointer in the top-left corner
   let hc = 0;
   addEventListener('pointermove', e => {
-    if (!P('desktop.hotCorner') || e.pointerType !== 'mouse' || e.buttons) { clearTimeout(hc); hc = 0; return; }   // never while dragging
+    if (!P('desktop.hotCorner') || e.pointerType !== 'mouse' || e.buttons) { clearTimeout(hc); hc = 0; return; }
     if (e.clientX <= 2 && e.clientY <= 2) { if (!hc) hc = setTimeout(() => { if (ov.hidden && !ctx.locked()) overview(true); }, 220); } else { clearTimeout(hc); hc = 0; }
   }, { passive: true });
 
-  // ---------- show desktop / tile ----------
   let hidden = [];
   function showDesktop() {
     const vis = wm.visible().filter(w => !w.min);
@@ -100,7 +91,6 @@ export function createPower(ctx) {
     announce(`${order.length} windows tiled`);
   }
 
-  // ---------- focus sessions (shared with the Focus app) ----------
   const F = { running: false, paused: false, phase: 'work', round: 1, left: 0, end: 0, tm: 0, prevSilent: false };
   const focus = {
     state: () => ({ ...F, left: F.running ? Math.max(0, F.end - Date.now()) : F.left }),
@@ -125,7 +115,6 @@ export function createPower(ctx) {
     sound('done');
   }
 
-  // ---------- alarms, auto-lock, screen time, breaks, slideshow (one calm 5-second heartbeat) ----------
   let lastInput = Date.now(), activeSince = Date.now(), lastBreak = Date.now(), firedAlarms = new Set(), stBuf = {}, stFlush = Date.now(), wallNext = Date.now() + P('wall.every') * 60000;
   ['pointerdown', 'keydown', 'wheel', 'pointermove'].forEach(t => addEventListener(t, () => { if (Date.now() - lastInput > 5 * 60000) { activeSince = Date.now(); lastBreak = Date.now(); } lastInput = Date.now(); }, { passive: true, capture: true }));
   setInterval(() => {
@@ -154,10 +143,9 @@ export function createPower(ctx) {
       if (!pics.length) return;
       const cur = store.get('appearance.customWall'), i = pics.findIndex(p => p.path === cur);
       await ctx.setWallpaper(pics[(i + 1) % pics.length].path, null, { quiet: true });
-    } catch { /* folder gone */ }
+    } catch {}
   }
 
-  // ---------- desktop icons (the Desktop folder) ----------
   const icons = document.createElement('div'); icons.id = 'deskicons'; icons.setAttribute('role', 'list'); icons.setAttribute('aria-label', 'Desktop files');
   $('#desk').insertBefore(icons, $('#widgets'));
   async function drawIcons() {
@@ -166,12 +154,10 @@ export function createPower(ctx) {
     icons.innerHTML = files.slice(0, 40).map(f => `<button class="dicon" role="listitem" data-p="${esc(f.path)}" aria-label="${esc(f.name)}"><span>${ic(f.kind === 'dir' ? 'folder' : { image: 'image', audio: 'music', video: 'film', text: 'fileText', code: 'code', pdf: 'file' }[f.type] ?? 'file')}</span><small>${esc(f.name)}</small></button>`).join('');
     $$('[data-p]', icons).forEach(b => { b.ondblclick = () => ctx.openFile(b.dataset.p); b.onkeydown = e => { if (e.key === 'Enter') ctx.openFile(b.dataset.p); }; });
   }
-  // the Desktop folder is made once; redraw only when something inside it changes (debounced)
   ctx.vfs.exists('/Desktop').then(ok => ok || ctx.vfs.mkdir('/Desktop')).catch(() => {});
   let iconT = 0;
   ctx.vfs.onChange((w, p) => { if (p && (p.startsWith('/Desktop/') || w === 'trash' || w === 'restore' || w === 'empty')) { clearTimeout(iconT); iconT = setTimeout(drawIcons, 80); } });
 
-  // ---------- emoji + clipboard pickers (insert into the field you were typing in) ----------
   let lastField = null;
   addEventListener('focusin', e => { if (e.target.matches?.('input:not([type=checkbox]):not([type=range]),textarea') && !e.target.closest('#picker')) lastField = e.target; });
   const pk = document.createElement('div'); pk.id = 'picker'; pk.hidden = true; pk.setAttribute('role', 'dialog'); document.body.append(pk);
@@ -198,10 +184,9 @@ export function createPower(ctx) {
   }
   addEventListener('pointerdown', e => { if (!pk.hidden && !pk.contains(e.target)) closePicker(); });
 
-  // ---------- live performance overlay (Ctrl+Shift+F) ----------
   const hud = document.createElement('div'); hud.id = 'perfhud'; hud.hidden = true; hud.setAttribute('aria-hidden', 'true'); document.body.append(hud);
   let longTasks = 0, frames = [], hudRaf = 0;
-  try { new PerformanceObserver(l => (longTasks += l.getEntries().length)).observe({ type: 'longtask', buffered: true }); } catch { /* not supported */ }
+  try { new PerformanceObserver(l => (longTasks += l.getEntries().length)).observe({ type: 'longtask', buffered: true }); } catch {}
   function hudLoop(t) {
     frames.push(t); while (frames.length && t - frames[0] > 3000) frames.shift();
     const last = frames.slice(-60), fps = Math.round((last.length - 1) * 1000 / Math.max(1, last.at(-1) - last[0]));
@@ -212,7 +197,6 @@ export function createPower(ctx) {
   }
   function perfHud(on = hud.hidden) { hud.hidden = !on; cancelAnimationFrame(hudRaf); frames = []; if (on) hudRaf = requestAnimationFrame(hudLoop); announce(on ? 'Performance overlay on' : 'Performance overlay off'); }
 
-  // ---------- Boost: everything off that costs frames, one click to undo ----------
   let boosted = false, before = null;
   function boost(on = !boosted) {
     if (on) {
@@ -225,10 +209,9 @@ export function createPower(ctx) {
     }
   }
 
-  // ---------- startup: auto-clean, startup apps, morning digest, low battery ----------
   async function afterUnlock(first) {
     if (first && P('care.autoTrash')) {
-      try { const old = oldTrash(await ctx.vfs.trashList(), P('care.trashDays')); for (const t of old) await ctx.vfs.deleteForever(t.name); if (old.length) toast(`Yuki Care removed ${old.length} old Trash item${old.length === 1 ? '' : 's'}`, { icon: 'gauge' }); } catch { /* ignore */ }
+      try { const old = oldTrash(await ctx.vfs.trashList(), P('care.trashDays')); for (const t of old) await ctx.vfs.deleteForever(t.name); if (old.length) toast(`Yuki Care removed ${old.length} old Trash item${old.length === 1 ? '' : 's'}`, { icon: 'gauge' }); } catch {}
     }
     if (first && P('startup.apps') && !wm.list().length) P('startup.apps').split(',').filter(a => ctx.apps[a]).forEach(a => wm.open(a));
     const unread = notifications.unread?.() ?? 0;

@@ -1,4 +1,3 @@
-// Calculator, Clock (world clock · stopwatch · timer · alarms) and Focus (Pomodoro). Everything runs on this device.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -9,7 +8,6 @@ import { ZONES } from '../core/answers.js';
 const pad = n => String(n).padStart(2, '0');
 const fmtMs = (ms, cs = true) => { const t = Math.max(0, ms), h = Math.floor(t / 3600000), m = Math.floor(t / 60000) % 60, s = Math.floor(t / 1000) % 60, c = Math.floor(t / 10) % 100; return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s) + (cs ? '.' + pad(c) : ''); };
 
-// ---------------- Calculator ----------------
 const KEYS_STD = [['C', 'clear'], ['(', '('], [')', ')'], ['÷', '/'], ['7', '7'], ['8', '8'], ['9', '9'], ['×', '*'], ['4', '4'], ['5', '5'], ['6', '6'], ['−', '-'], ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+'], ['±', 'neg'], ['0', '0'], ['.', '.'], ['=', '=']];
 const KEYS_SCI = [['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['√', 'sqrt('], ['ln', 'ln('], ['log', 'log('], ['xʸ', '^'], ['π', 'pi'], ['e', 'e'], ['%', '%'], ['abs', 'abs('], ['⌫', 'back']];
 const UNIT_SETS = { Length: ['m', 'km', 'cm', 'mm', 'mi', 'yd', 'ft', 'in'], Weight: ['kg', 'g', 'lb', 'oz', 't'], Temperature: ['c', 'f', 'k'], Data: ['b', 'kb', 'mb', 'gb', 'tb', 'mib', 'gib'], Time: ['s', 'min', 'h', 'd', 'wk'], Speed: ['km/h', 'm/s', 'mph', 'kn'], Volume: ['l', 'ml', 'gal', 'cup'] };
@@ -77,7 +75,6 @@ export function calculatorApp(ctx) {
   };
 }
 
-// ---------------- Clock ----------------
 export function clockApp(ctx) {
   return {
     name: 'Clock', icon: 'clock', w: 560, h: 560,
@@ -140,12 +137,11 @@ export function clockApp(ctx) {
   };
 }
 
-// ---------------- Focus (Pomodoro) ----------------
 export function focusApp(ctx) {
   return {
     name: 'Focus', icon: 'target', w: 460, h: 560,
     mount(body) {
-      const S = ctx.focus;   // shared session lives in the shell so it survives closing the window
+      const S = ctx.focus;
       body.innerHTML = `<div class="focus"><div class="fring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="trk"/><circle id="fArc" cx="50" cy="50" r="44" class="arc" pathLength="100"/></svg><div class="fmid"><b id="fTime" class="mono">--:--</b><small id="fPhase" class="faint"></small></div></div>
         <div class="row" style="justify-content:center;gap:10px"><button class="btn pri" id="fGo"></button><button class="btn" id="fSkip">Skip</button><button class="btn ghost" id="fStop">Stop</button></div>
         <div class="setrow" style="margin-top:16px"><div><b>Focus / break</b><small>Minutes for each part of a round.</small></div><span class="row" style="gap:6px"><input class="field mono" id="fW" type="number" min="5" max="120" aria-label="Focus minutes" style="width:70px"><span class="faint">/</span><input class="field mono" id="fR" type="number" min="1" max="60" aria-label="Break minutes" style="width:70px"></span></div>

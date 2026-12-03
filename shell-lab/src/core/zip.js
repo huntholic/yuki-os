@@ -1,5 +1,3 @@
-// Tiny ZIP writer (stored, no compression) and reader (stored + deflate via DecompressionStream).
-// Enough for real .docx / .xlsx files. Pure except for the reader's DecompressionStream.
 const enc = new TextEncoder();
 let T = null;
 export function crc32(bytes) {
@@ -8,7 +6,6 @@ export function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** files: [{name, data: string|Uint8Array}] → Uint8Array of a .zip */
 export function zip(files) {
   const parts = [], central = []; let off = 0;
   for (const f of files) {
@@ -32,7 +29,6 @@ export function zip(files) {
   return out;
 }
 
-/** Read a .zip → Map(name → Uint8Array). Handles stored and deflated entries. */
 export async function unzip(buf) {
   const b = new Uint8Array(buf), v = new DataView(b.buffer, b.byteOffset, b.byteLength), out = new Map();
   let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;

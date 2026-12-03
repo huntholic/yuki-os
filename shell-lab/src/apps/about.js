@@ -1,4 +1,3 @@
-// About this build — what is implemented, what is a prototype, what is planned. Environment facts are real.
 import { esc } from '../core/dom.js';
 
 export const STATUS = [

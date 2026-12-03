@@ -1,6 +1,3 @@
-/* YUKI 0.6 — new apps, Yuki Care, overview, pickers, performance overlay and the preference-driven looks. */
-
-/* ---------- preferences → look ---------- */
 html[data-tbpos=top] #taskbar{bottom:auto;top:10px}
 html[data-tbpos=top] .dock-pop{bottom:auto;top:84px}
 html[data-tbpos=top] #toasts{top:auto;bottom:12px}
@@ -34,14 +31,12 @@ body.recording #taskbar::after{content:"";position:absolute;top:8px;right:10px;w
 @keyframes recblink{50%{opacity:.25}}
 body.focusing #tclock b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 
-/* ---------- lock screen ---------- */
 .pinform{display:flex;gap:8px;align-items:center}
 .pinform input{width:120px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;text-align:center;font:16px var(--mono);letter-spacing:.3em;outline:none}
 .pinform input:focus{border-color:#fff}
 .lmsg{margin-top:12px;color:#ddd;font-size:14px;min-height:0}
 .lmsg:empty{display:none}
 
-/* ---------- desktop icons ---------- */
 #deskicons{position:absolute;right:12px;top:16px;direction:rtl;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,92px);gap:6px;max-height:calc(100% - 260px);z-index:1;pointer-events:none}
 html[data-icons=false] #deskicons{display:none}
 .dicon{direction:ltr;pointer-events:auto;width:84px;display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:10px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9)}
@@ -51,7 +46,6 @@ html[data-icons=false] #deskicons{display:none}
 html[data-theme=light] .dicon{color:#000;text-shadow:0 1px 2px rgba(255,255,255,.9)}
 html[data-theme=light] .dicon span{background:rgba(255,255,255,.6);border-color:rgba(0,0,0,.12)}
 
-/* ---------- overview ---------- */
 #overview{position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.72);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:18px;padding:40px clamp(16px,6vw,90px);animation:ovIn .2s var(--ease)}
 #overview[hidden]{display:none}
 @keyframes ovIn{from{opacity:0;transform:scale(1.02)}}
@@ -70,7 +64,6 @@ html[data-theme=light] .dicon span{background:rgba(255,255,255,.6);border-color:
 .ovsp.on,.ovsp:hover{background:#fff;color:#000}
 .ovsp small{opacity:.6}.ovsp kbd{font:11px var(--mono);opacity:.5}
 
-/* ---------- pickers ---------- */
 #picker{position:fixed;left:50%;top:18vh;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));z-index:820;background:var(--win);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow);padding:12px;display:grid;gap:10px}
 #picker[hidden]{display:none}
 .emogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px;max-height:280px;overflow:auto}
@@ -80,7 +73,6 @@ html[data-theme=light] .dicon span{background:rgba(255,255,255,.6);border-color:
 .cliplist button{text-align:left;padding:8px 10px;border-radius:8px;font-size:var(--t-md);white-space:pre-wrap;overflow-wrap:anywhere;max-height:84px;overflow:hidden}
 .cliplist button:hover,.cliplist button:focus-visible{background:var(--s3)}
 
-/* ---------- performance overlay ---------- */
 #perfhud{position:fixed;left:14px;top:14px;z-index:950;display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.78);color:#fff;border:1px solid rgba(255,255,255,.18);pointer-events:none;width:190px;font-size:11px}
 #perfhud[hidden]{display:none}
 #perfhud b{font-size:26px;font-weight:300}
@@ -90,7 +82,6 @@ html[data-theme=light] .dicon span{background:rgba(255,255,255,.6);border-color:
 #perfhud .ref{stroke:#666;stroke-dasharray:3 3}
 html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 
-/* ---------- Calculator ---------- */
 .calc{display:flex;flex-direction:column;height:100%;padding:12px;gap:10px}
 .calc-modes{align-self:center}
 #kPane{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
@@ -108,7 +99,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 .cvrow output{display:flex;align-items:center;font-size:var(--t-lg)}
 .cvarrow{justify-self:center;transform:rotate(90deg);color:var(--t3)}
 
-/* ---------- Clock ---------- */
 .clockapp{display:flex;flex-direction:column;height:100%;padding:14px;gap:14px}
 .clockapp>.seg{align-self:center}
 .cpane{flex:1;overflow:auto}
@@ -121,7 +111,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 .laps li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
 .tpresets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 
-/* ---------- Focus ---------- */
 .focus{padding:18px;display:grid;gap:10px;align-content:start}
 .fring{position:relative;width:210px;height:210px;margin:6px auto 10px}
 .fring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -130,7 +119,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 .fmid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .fmid b{font-size:calc(var(--fs) * 2.8);font-weight:200}
 
-/* ---------- Text Editor & viewer ---------- */
 .ed,.viewer{display:flex;flex-direction:column;height:100%}
 .edtabs{display:flex;gap:2px;overflow-x:auto;min-width:0}
 .efind{display:flex;gap:6px;align-items:center;padding:6px var(--pad);border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -141,7 +129,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 #eT[wrap=soft]{white-space:pre-wrap}
 .viewer iframe{flex:1;border:0;background:#fff}
 
-/* ---------- Photos ---------- */
 .photos{display:flex;flex-direction:column;height:100%;outline:none}
 .pgrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;padding:var(--pad)}
 .pcell{aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--s2)}
@@ -158,7 +145,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 .ptools .label{margin-top:6px}
 .ptools input[type=range]{width:100%}
 
-/* ---------- Recorder & Camera ---------- */
 .recorder{padding:16px;display:grid;gap:12px;align-content:start}
 .recorder>.seg{justify-self:center}
 .recstage{text-align:center}
@@ -170,7 +156,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 .camstage .empty{position:absolute;inset:0;color:#ddd}
 .camcount{position:absolute;font-size:96px;font-weight:200;color:#fff;text-shadow:0 2px 20px #000}
 
-/* ---------- Yuki Care ---------- */
 .care{padding:20px;overflow:auto;height:100%}
 .carehead{display:flex;gap:22px;align-items:center;margin-bottom:18px}
 .carehead h2{margin:0 0 6px;font-weight:300;font-size:calc(var(--fs) * 1.7);letter-spacing:-.02em}
@@ -211,7 +196,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
 .appchecks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 12px}
 .appchecks .chk{border:0}
 
-/* ---------- Files extras ---------- */
 .flabel{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid var(--line2)}
 .flabel.red{background:#e5484d}.flabel.amber{background:#f0a020}.flabel.green{background:#3fa26b}.flabel.blue{background:#3e8bff}.flabel.grey{background:#8a8a8a}
 .fstar svg.i{width:12px;height:12px;vertical-align:-1px;fill:currentColor}
@@ -234,8 +218,6 @@ html[data-tbpos=top] #perfhud{top:auto;bottom:14px}
   #deskicons{display:none}
 }
 
-/* ================= YUKI signatures ================= */
-/* speech-bubble notifications */
 html[data-bubbles=true] .toast{background:#fbfbf8!important;color:#0a0a0a;border:2.5px solid #0a0a0a;border-radius:26px;box-shadow:5px 6px 0 rgba(0,0,0,.85);backdrop-filter:none;position:relative;overflow:visible}
 html[data-bubbles=true] .toast small{color:#555}
 html[data-bubbles=true] .toast .ic{background:#0a0a0a;color:#fff;border-radius:50%}
@@ -246,18 +228,15 @@ html[data-bubbles=true][data-tbpos=top] .toast::before,html[data-bubbles=true][d
 html[data-bubbles=true][data-tbpos=top] .toast::after{bottom:-9px}
 html[data-bubbles=true] .toast.urgent{border-width:3.5px;box-shadow:6px 7px 0 #0a0a0a}
 
-/* Panel Mode: the desktop becomes a manga page */
 body.panelmode .win{border-radius:2px!important;border:3px solid #0a0a0a!important;box-shadow:0 0 0 2px var(--win),6px 8px 0 rgba(0,0,0,.65)!important}
 html[data-theme=dark] body.panelmode .win{border-color:#f2f2f2!important;box-shadow:0 0 0 2px #000,6px 8px 0 rgba(255,255,255,.12)!important}
 body.panelmode #wp{filter:contrast(1.1)}
 body.pageturn #wins{animation:pageturn .6s var(--ease)}
 @keyframes pageturn{0%{transform:perspective(1800px) rotateY(-10deg) translateX(-2%);opacity:.3;clip-path:inset(0 0 0 60%)}100%{transform:none;opacity:1;clip-path:inset(0)}}
 
-/* Zen */
 body.zen #taskbar,body.zen #widgets,body.zen #deskicons,body.zen #shelf,body.zen .win.zenhide{opacity:0!important;pointer-events:none!important;transition:opacity .5s}
 body.zen .win.front{box-shadow:0 40px 120px rgba(0,0,0,.6)!important}
 
-/* Shelf */
 #shelf{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:640;display:flex;align-items:center}
 .shelftab{width:26px;height:74px;border-radius:12px 0 0 12px;background:var(--win);border:1px solid var(--line2);border-right:0;display:grid;place-items:center;align-content:center;gap:4px;color:var(--t2);box-shadow:var(--shadow)}
 .shelftab b{font:600 10px var(--mono)}
@@ -272,7 +251,6 @@ body.zen .win.front{box-shadow:0 40px 120px rgba(0,0,0,.6)!important}
 .sigcard:hover,.sigcard:focus-visible{transform:translateY(-2px);border-color:var(--t1)}
 .sigcard b{font-weight:500}.sigcard>span{font-size:var(--t-sm);color:var(--t2)}
 
-/* ---- 0.7 live layer: Yuki Pill, Scratchpad, lock glance ---- */
 #pill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 900; }
 #pill[hidden] { display: none; }
 .pillmin { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--t1); color: var(--bg); font: inherit; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.25); position: relative; overflow: hidden; transition: transform .2s ease; }
@@ -307,7 +285,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 ::view-transition-old(root) { animation: none; }
 @keyframes inkreveal { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
 
-/* ---- YUKI Store ---- */
 .ystore .side .item[aria-current=true] { background: var(--s2); color: var(--t1); }
 .ystore .side .item svg { width: 16px; height: 16px; }
 .ystore .badge:empty { display: none; }
@@ -360,7 +337,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 .scard .sico { grid-row: span 2; }
 .shart .sico, .sdetail .sico { filter: none; }
 
-/* ---- YUKI Machines ---- */
 .ymach .side .item[aria-current=true] { background: var(--s2); }
 .ymach h1 { font-size: 24px; font-weight: 600; margin: 0; }
 .otile { color: var(--t1); flex: none; }
@@ -382,7 +358,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 .merr svg { width: 13px; height: 13px; vertical-align: -2px; }
 @media (max-width: 640px) { .mcmd { grid-template-columns: 1fr auto; } .mcmd span { grid-column: 1 / -1; } }
 
-/* ---- YUKI Office (Write, Sheets, Slides) ---- */
 .office { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
 .otbar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .otbar .field.sm { height: 30px; padding: 0 8px; width: auto; }
@@ -393,7 +368,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 .ostatus { display: flex; gap: 10px; padding: 4px 12px; border-top: 1px solid var(--line); font-size: var(--t-xs); color: var(--t3); }
 .ofind { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .ofind .field { width: 180px; }
-/* Write */
 .odesk { flex: 1; overflow: auto; background: var(--s1); padding: 28px 16px 60px; }
 .wpage { max-width: 794px; min-height: 1000px; margin: 0 auto; padding: 72px 80px; background: #fff; color: #111; border-radius: 4px; box-shadow: 0 2px 14px rgba(0,0,0,.25); font: 16px/1.65 Georgia, 'Times New Roman', serif; outline: none; caret-color: #111; }
 .wpage h1 { font: 600 30px/1.25 var(--ui); margin: 0 0 14px; } .wpage h2 { font: 600 22px/1.3 var(--ui); margin: 22px 0 8px; } .wpage h3 { font: 600 18px/1.3 var(--ui); margin: 18px 0 6px; }
@@ -404,7 +378,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 .ooutline .item { font-size: var(--t-sm); width: 100%; text-align: left; } .ooutline .lv2 { padding-left: 20px; } .ooutline .lv3 { padding-left: 32px; font-size: var(--t-xs); }
 .office.focus .otbar, .office.focus .ostatus, .office.focus .ooutline { opacity: .08; transition: opacity .3s; } .office.focus .otbar:hover, .office.focus .ostatus:hover { opacity: 1; }
 .office.focus .odesk { background: var(--bg); }
-/* Sheets */
 .fbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .fbar .cname { min-width: 70px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; text-align: center; }
 .fbar .fx-i { font: italic 600 13px Georgia, serif; opacity: .6; } .fbar .field { flex: 1; height: 30px; }
@@ -417,7 +390,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 .sgridt td.inrange { background: color-mix(in srgb, var(--t1) 10%, transparent); }
 .sgridt td.sel { outline: 2px solid var(--t1); outline-offset: -2px; } .sgridt td.editing { outline-style: dashed; }
 .schart { position: absolute; right: 16px; top: 100px; width: 500px; max-width: 90%; padding: 14px; background: var(--win); border: 1.5px solid var(--t1); border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.3); color: var(--t1); z-index: 5; }
-/* Slides */
 .sthumbs { width: 190px; border-right: 1px solid var(--line); overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 .sthumb { display: grid; grid-template-columns: 18px 1fr; gap: 6px; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; text-align: left; }
 .sthumb .tn { font-size: 11px; color: var(--t3); padding-top: 4px; }
@@ -456,7 +428,6 @@ body.zen #pill, body.boost #pill .pbar span { transition: none; }
 @keyframes pturn { from { clip-path: inset(0 0 0 100%); } } @keyframes pturnb { from { clip-path: inset(0 100% 0 0); } }
 @media (prefers-reduced-motion: reduce) { .yslide.turn, .yslide.turnback { animation: none; } }
 
-/* ---- YUKI Shield ---- */
 .yshield .side .item[aria-current=true] { background: var(--s2); }
 .yshield h1 { font-size: 24px; font-weight: 600; }
 .yshield .badge:empty { display: none; } .yshield .badge { margin-left: auto; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--t1); color: var(--bg); font-size: 11px; text-align: center; }

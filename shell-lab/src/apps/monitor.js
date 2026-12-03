@@ -1,4 +1,3 @@
-// Yuki System Monitor — real measurements the browser exposes about YUKI itself, plus a process list of YUKI windows.
 import { $, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { fmtSize } from './files.js';
@@ -23,7 +22,7 @@ export function monitorApp(ctx) {
         const mem = performance.memory, heap = mem ? mem.usedJSHeapSize : null;
         series.fps.push(fps); series.long.push(longCount); if (heap) series.heap.push(heap / 1048576);
         for (const k in series) if (series[k].length > 60) series[k].shift();
-        let est = null; try { est = await navigator.storage.estimate(); } catch { /* unsupported */ }
+        let est = null; try { est = await navigator.storage.estimate(); } catch {}
         const up = Math.round((Date.now() - t0) / 1000);
         const card = (title, value, sub, chart = '') => `<div class="card"><div class="label">${title}</div><div class="v">${value}</div><div class="faint" style="font-size:var(--t-xs)">${sub}</div>${chart}</div>`;
         $('#mGrid', body).innerHTML = [

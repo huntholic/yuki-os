@@ -1,5 +1,3 @@
-// Global keyboard shortcuts with a discoverable registry (shown in Settings → Keyboard and Welcome).
-
 const tokenFromEvent = e => {
   if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
   if (/^Digit\d$/.test(e.code)) return e.code.slice(5);
@@ -26,10 +24,8 @@ export const pretty = combo => combo
 export function createShortcuts() {
   const list = [];
   return {
-    /** @param {string} combo e.g. 'Alt+ArrowLeft' @param {string} label @param {(e:KeyboardEvent)=>boolean|void} run @param {string} group */
     add(combo, label, run, group = 'General') { list.push({ combo, label, run, group }); },
     list: () => list.filter(s => s.label).map(({ combo, label, group }) => ({ combo, label, group, keys: pretty(combo) })),
-    /** returns true if handled */
     handle(e) {
       const c = comboFromEvent(e);
       for (const s of list) {

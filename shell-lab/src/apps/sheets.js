@@ -1,4 +1,3 @@
-// YUKI Sheets — a spreadsheet that saves real Excel (.xlsx) files, with formulas.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';

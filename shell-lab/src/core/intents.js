@@ -1,6 +1,3 @@
-// Yuki Assist — local intent engine. No language model: a fixed, inspectable grammar.
-// Every intent declares the permission scope it needs; the shell asks before using it.
-
 export const SCOPES = {
   files: 'Read your files', notes: 'Create and edit notes', calendar: 'Add calendar events', tasks: 'Add tasks',
   settings: 'Change settings', spaces: 'Switch spaces', apps: 'Open apps', timers: 'Start timers',
@@ -10,7 +7,6 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-/** Parse "tomorrow at 3pm", "today 15:30", "on friday at 10", "next monday" → {date:'YYYY-MM-DD', time:'HH:MM'|''} */
 export function parseWhen(s, now = new Date()) {
   const t = s.toLowerCase();
   let d = new Date(now.getFullYear(), now.getMonth(), now.getDate()), found = false;
@@ -36,9 +32,6 @@ export function parseWhen(s, now = new Date()) {
 const clean = s => s.replace(/\s+/g, ' ').trim().replace(/^["“']|["”']$/g, '');
 const strip = (s, re) => clean(s.replace(re, ' '));
 
-/**
- * @returns {{intent:string, args:any, scope:string|null, destructive?:boolean}}
- */
 export function parseIntent(input, ctx = {}) {
   const raw = clean(String(input));
   const s = raw.toLowerCase();
@@ -93,7 +86,6 @@ export function parseIntent(input, ctx = {}) {
   return { intent: 'unknown', args: { text: raw }, scope: null };
 }
 
-/** Extractive summary: picks the most representative sentences. */
 export function summarize(text, max = 3) {
   const sentences = String(text).replace(/[#*_>`-]+/g, ' ').split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x.split(' ').length >= 3);
   if (sentences.length <= max) return sentences;

@@ -1,4 +1,3 @@
-// Live layer: Yuki Pill (live activities), Scratchpad, Undo, text Snippets, ink theme transition, lock-screen glance.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -6,7 +5,6 @@ import { basename, dirname } from '../core/vfs.js';
 
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
-/** Expand a snippet if the word before the caret is a known key. */
 export function expandAt(text, caret, snippets) {
   const before = text.slice(0, caret), m = before.match(/(^|\s)(;[a-z0-9_-]{1,24})$/i);
   if (!m) return null;
@@ -18,7 +16,6 @@ export function expandAt(text, caret, snippets) {
 export function createLive(ctx) {
   const { store, toast, notifications, vfs } = ctx;
 
-  // ---------- timers are now live activities ----------
   const timers = new Map(); let tid = 0;
   function startTimer({ ms, label }) {
     const id = ++tid, end = Date.now() + ms;
@@ -27,7 +24,6 @@ export function createLive(ctx) {
   }
   const cancelTimer = id => { const x = timers.get(id); if (!x) return; clearTimeout(x.t); timers.delete(id); announce(x.label + ' cancelled'); draw(); };
 
-  // ---------- Yuki Pill ----------
   const pill = document.createElement('div'); pill.id = 'pill'; pill.setAttribute('role', 'status'); pill.setAttribute('aria-live', 'off'); pill.hidden = true;
   document.body.append(pill);
   function activities() {
@@ -58,7 +54,6 @@ export function createLive(ctx) {
   pill.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { e.stopPropagation(); open = false; draw(); $('.pillmin', pill)?.focus(); } });
   setInterval(() => { if (!open || document.activeElement?.closest('#pill') == null) draw(); }, 500);
 
-  // ---------- Scratchpad (Alt X): a note that is always one key away ----------
   const sp = document.createElement('div'); sp.id = 'scratch'; sp.hidden = true; sp.setAttribute('role', 'dialog'); sp.setAttribute('aria-label', 'Scratchpad');
   sp.innerHTML = `<div class="sph"><b>${ic('edit')} Scratchpad</b><span class="faint" id="spSaved"></span><button class="ibtn" id="spNote" aria-label="Save as a new note" data-tip="Save as note">${ic('note')}</button><button class="ibtn" id="spX" aria-label="Close Scratchpad">${ic('x')}</button></div><textarea id="spT" aria-label="Scratchpad text" placeholder="Jot anything. It saves itself — Notes › Scratchpad.md"></textarea>`;
   document.body.append(sp);
@@ -72,7 +67,6 @@ export function createLive(ctx) {
   $('#spNote', sp).onclick = async () => { const v = $('#spT', sp).value.trim(); if (!v) return; const name = (v.split('\n')[0].replace(/^#+\s*/, '').slice(0, 40) || 'Note').replace(/[\\/:*?"<>|]/g, '_'); await vfs.write(`/Notes/${name}.md`, v, { overwrite: false }).then(() => toast(`Saved as “${name}”`, { icon: 'note' })).catch(e => toast(e.message, { icon: 'info' })); };
   sp.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); scratch(false); } });
 
-  // ---------- Undo for file actions (Ctrl Z outside text fields) ----------
   const undo = [];
   const wrap = (name, inverse) => { const f = vfs[name].bind(vfs); vfs[name] = async (...a) => { const r = await f(...a); if (!wrap.silent) { undo.push({ label: inverse.label(a, r), run: () => inverse.run(a, r) }); if (undo.length > 30) undo.shift(); } return r; }; };
   wrap('trash', { label: a => `Trash “${basename(a[0])}”`, run: (a, r) => vfs.restore(basename(r)) });
@@ -83,7 +77,6 @@ export function createLive(ctx) {
     wrap.silent = true; try { await u.run(); toast(`Undone: ${u.label}`, { icon: 'refresh' }); announce('Undone ' + u.label); } catch (e) { toast('Couldn’t undo: ' + e.message, { icon: 'info' }); } finally { wrap.silent = false; }
   }
 
-  // ---------- Snippets: ";addr" + space becomes your full address, in any text field ----------
   addEventListener('keydown', e => {
     if (![' ', 'Enter', 'Tab'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = e.target; if (!el.matches?.('textarea, input[type=text], input:not([type]), input[type=search]')) return;
@@ -94,7 +87,6 @@ export function createLive(ctx) {
     el.dispatchEvent(new Event('input', { bubbles: true })); announce('Snippet expanded');
   }, true);
 
-  // ---------- ink transition when the theme changes ----------
   const set = store.set.bind(store);
   store.set = (p, v) => {
     if (p === 'appearance.theme' && v !== store.get('appearance.theme') && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && store.get('accessibility.motion') !== 'reduced' && !store.get('prefs')['ui.performance']) {
@@ -103,7 +95,6 @@ export function createLive(ctx) {
     return set(p, v);
   };
 
-  // ---------- lock-screen glance ----------
   function glance() {
     const d = new Date(), ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     const next = store.get('events').filter(e => e.date === ymd && (!e.time || e.time >= hm)).sort((a, b) => (a.time || '').localeCompare(b.time || ''))[0];

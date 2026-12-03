@@ -1,4 +1,3 @@
-// Yuki Flow controller: spaces, layout memory, user-controlled restoration. Pure rules in core/spaces.js.
 import { $, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce, trapFocus } from '../core/a11y.js';
@@ -7,7 +6,6 @@ import { addSpace, renameSpace, removeSpace, summarize } from '../core/spaces.js
 export function createFlow({ store, wm, bus, apps, desk }) {
   const spaces = () => store.get('flow.spaces');
   const current = () => spaces().find(s => s.id === store.get('flow.current')) ?? spaces()[0];
-  // Hold layout writes until the restore decision is made, so a saved session can never be overwritten at startup.
   let holdPersist = true, pt = null;
 
   function persistLayout() {
@@ -42,7 +40,7 @@ export function createFlow({ store, wm, bus, apps, desk }) {
     const { spaces: rest, moveTo } = removeSpace(spaces(), id, current().id);
     const gone = spaces().find(s => s.id === id);
     if (id === current().id) switchTo(moveTo);
-    for (const w of wm.list().filter(w => w.space === id)) wm.moveToSpace(w, moveTo); // re-home, never close
+    for (const w of wm.list().filter(w => w.space === id)) wm.moveToSpace(w, moveTo);
     store.set('flow.spaces', rest);
     announce(`${gone.name} deleted. Its windows moved to ${rest.find(s => s.id === moveTo).name}`);
   }
@@ -60,14 +58,13 @@ export function createFlow({ store, wm, bus, apps, desk }) {
     return count;
   }
 
-  /** Offer to restore the previous session. Never restores without consent unless the user chose "Always". */
   function offerRestore(dialog, { onDone } = {}) {
     const layouts = store.get('flow.layouts');
     const total = Object.values(layouts).reduce((n, l) => n + l.filter(e => apps[e.app]).length, 0);
     const mode = store.get('flow.restore');
     if (!total || mode === 'never') { holdPersist = false; persistLayout(); onDone?.(false); return; }
     if (mode === 'always') { restore(); onDone?.(true); return; }
-    holdPersist = true; // keep the saved session safe until the user decides
+    holdPersist = true;
     const text = summarize(layouts, spaces(), a => apps[a]?.name ?? a);
     dialog.innerHTML = `
       <div class="row" style="gap:12px;align-items:flex-start">${ic('layers', 'lg')}<div style="flex:1"><b style="font-weight:500" id="rsT">Pick up where you left off?</b>

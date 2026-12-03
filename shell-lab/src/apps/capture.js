@@ -1,5 +1,3 @@
-// Recorder (voice + screen), Camera, and real pixel screenshots. All use the browser's own permission prompts;
-// nothing is captured until you say yes, and recordings are saved only to your YUKI files.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -16,7 +14,6 @@ async function saveTo(ctx, dir, name, blob) {
   return path;
 }
 
-/** Real pixel screenshot of a screen/window/tab the person picks in the browser's dialog. */
 export async function captureScreen(ctx) {
   if (!navigator.mediaDevices?.getDisplayMedia) { ctx.toast('This browser can’t capture the screen.', { icon: 'info' }); return null; }
   let stream;
@@ -45,7 +42,7 @@ export function recorderApp(ctx) {
       const hint = () => ($('#rHint', body).textContent = mode === 'voice' ? 'Uses your microphone. Saved to Music › Recordings.' : 'Pick a screen, window or tab. Saved to Videos › Screen recordings.');
       async function list() {
         const dirs = ['/Music/Recordings', '/Videos/Screen recordings'], all = [];
-        for (const d of dirs) { try { all.push(...(await ctx.vfs.list(d)).filter(f => f.kind !== 'dir')); } catch { /* not there yet */ } }
+        for (const d of dirs) { try { all.push(...(await ctx.vfs.list(d)).filter(f => f.kind !== 'dir')); } catch {} }
         all.sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0));
         $('#rList', body).innerHTML = all.length ? all.slice(0, 20).map(f => `<div class="item"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><button class="ibtn" data-play="${esc(f.path)}" aria-label="Play ${esc(f.name)}">${ic('play')}</button></div>`).join('') : '<div class="empty"><b>Nothing recorded yet.</b></div>';
         $$('[data-play]', body).forEach(b => (b.onclick = () => ctx.openApp('media', b.dataset.play)));
@@ -71,7 +68,7 @@ export function recorderApp(ctx) {
           const path = await saveTo(ctx, mode === 'voice' ? '/Music/Recordings' : '/Videos/Screen recordings', `${mode === 'voice' ? 'Voice' : 'Screen'} ${stamp()}.${ext}`, blob);
           ctx.toast('Saved ' + path.split('/').pop(), { icon: 'check' }); list();
         };
-        stream.getVideoTracks()[0]?.addEventListener('ended', stop);   // "Stop sharing" in the browser bar
+        stream.getVideoTracks()[0]?.addEventListener('ended', stop);
         if (stream.getAudioTracks().length) wave(stream);
         rec.start(1000); t0 = Date.now();
         tick = setInterval(() => ($('#rTime', body).textContent = fmt((Date.now() - t0) / 1000)), 250);

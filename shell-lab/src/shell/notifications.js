@@ -1,11 +1,9 @@
-// Notification service + banners + Notification Center. Policy lives in core/notify.js (tested).
 import { $, esc, hhmm } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce, trapFocus } from '../core/a11y.js';
 import { decide, group, validate } from '../core/notify.js';
 import { drawInk } from './wallpaper.js';
 
-/** Notification sources known to the lab, shown in Settings → Notifications. */
 export const SOURCES = {
   system: { name: 'System', icon: 'info' },
   flow: { name: 'Yuki Flow', icon: 'layers' },
@@ -25,12 +23,12 @@ function ping(volume) {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
     gain.connect(audio.destination);
     [880, 1320].forEach((f, i) => { const o = audio.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(gain); o.start(t + i * 0.07); o.stop(t + 0.5); });
-  } catch { /* audio unavailable — silent is fine */ }
+  } catch {}
 }
 export const testPing = v => ping(v);
 
 export function createNotifications({ store, bus, toasts, center, openApp }) {
-  const actions = new Map(); // id → {label, run} (not persisted)
+  const actions = new Map();
   let seq = Date.now();
   const hist = () => store.get('notifications.history');
   const save = list => store.set('notifications.history', list.slice(0, 100));
@@ -76,7 +74,6 @@ export function createNotifications({ store, bus, toasts, center, openApp }) {
   function clearApp(app) { save(hist().filter(n => n.app !== app)); bus.emit('notify:change'); renderCenter(); announce('Cleared'); }
   function clearAll() { save([]); actions.clear(); bus.emit('notify:change'); renderCenter(); announce('All notifications cleared'); }
 
-  // ---- Notification Center ----
   let release = null, opener = null;
   function renderCenter() {
     if (center.hidden) return;

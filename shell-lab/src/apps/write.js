@@ -1,4 +1,3 @@
-// YUKI Write — a word processor that saves real Word (.docx) files.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -8,7 +7,6 @@ import { unzip, text } from '../core/zip.js';
 
 export const dl = (blob, fn) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
 const TAG = { H1: 'h1', H2: 'h2', H3: 'h3', BLOCKQUOTE: 'quote', P: 'p', DIV: 'p' };
-/** Editor DOM → blocks (the model behind .docx). */
 export function domToBlocks(root) {
   const out = [];
   const runs = (node, f = {}, acc = []) => {
@@ -142,7 +140,7 @@ export function writeApp(ctx) {
       ], r.right - 220, r.bottom + 4, { label: 'Export' }); };
       body.addEventListener('keydown', e => {
         if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
-        if (k === 's') { e.preventDefault(); save(e.shiftKey || !path); } else if (k === 'o') { e.preventDefault(); $('#wOpen', body).click(); } else if (k === 'f') { e.preventDefault(); $('#wFind', body).click(); } else if (k === 'k' && e.shiftKey) { e.preventDefault(); e.stopPropagation(); $('#wLink', body).click(); }   // plain Ctrl K stays Yuki Command
+        if (k === 's') { e.preventDefault(); save(e.shiftKey || !path); } else if (k === 'o') { e.preventDefault(); $('#wOpen', body).click(); } else if (k === 'f') { e.preventDefault(); $('#wFind', body).click(); } else if (k === 'k' && e.shiftKey) { e.preventDefault(); e.stopPropagation(); $('#wLink', body).click(); }
         else if (k === 'n') { e.preventDefault(); $('#wNew', body).click(); }
       });
       if (typeof arg === 'string' && arg) open(arg);

@@ -1,4 +1,3 @@
-// Text Editor: tabs, line numbers, find & replace, go to line, word count, autosave indicator. Works on real YUKI files.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -8,7 +7,6 @@ export function editorApp(ctx) {
   return {
     name: 'Text Editor', icon: 'code', w: 860, h: 600,
     mount(body, { arg }) {
-      /** @type {{path:string|null, text:string, saved:string}[]} */
       let docs = [], cur = 0;
       body.innerHTML = `<div class="ed">
         <div class="toolbar sub"><div class="edtabs" role="tablist" aria-label="Open files" id="eTabs"></div>
@@ -63,7 +61,6 @@ export function editorApp(ctx) {
         docs.splice(i, 1); if (!docs.length) docs.push({ path: null, text: '', saved: '' });
         cur = Math.min(cur, docs.length - 1); show();
       }
-      // find & replace
       const flags = () => ($('#eCase', body).checked ? 'g' : 'gi');
       const rx = () => { const q = $('#eQ', body).value; return q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags()) : null; };
       function count() { const r = rx(); $('#eCount', body).textContent = r ? `${(ta.value.match(r) || []).length} found` : ''; }
@@ -101,7 +98,6 @@ export function editorApp(ctx) {
   };
 }
 
-/** Document viewer for PDFs (the browser's own PDF engine). */
 export function viewerApp(ctx) {
   return {
     name: 'Document Viewer', icon: 'file', w: 820, h: 640,

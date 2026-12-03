@@ -1,4 +1,3 @@
-// Welcome — first-run orientation for beginners, with depth for experts one click away.
 import { $ } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 

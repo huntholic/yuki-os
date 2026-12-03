@@ -1,5 +1,3 @@
-# YUKI OS image — UNVERIFIED (see native/README.md)
-# Base: Fedora Kinoite (KDE Plasma, atomic, bootc-compatible). Pin a version for reproducible builds.
 ARG FEDORA_VERSION=43
 FROM quay.io/fedora-ostree-desktops/kinoite:${FEDORA_VERSION}
 
@@ -8,43 +6,29 @@ LABEL org.opencontainers.image.title="YUKI OS" \
       org.opencontainers.image.licenses="MIT" \
       containers.bootc="1"
 
-# Fonts + tools the shell needs. Nothing that phones home.
 RUN dnf -y install inter-fonts jetbrains-mono-fonts-all plasma-workspace-wayland \
       && dnf -y remove plasma-welcome || true \
       && dnf clean all
 
-# Shell look-and-feel, KWin policy, colours and wallpaper
 COPY native/shell/            /usr/share/plasma/shells/org.yuki.desktop/
 COPY native/kwin/yuki-tiling/ /usr/share/kwin/scripts/yuki-tiling/
 COPY qml-spike/Theme.qml      /usr/share/plasma/shells/org.yuki.desktop/contents/ui/Theme.qml
 COPY native/image/files/      /
 
-# Memory Lane index service (user unit, opt-in; disabled until the user turns it on)
 COPY native/services/yuki-indexd.service /usr/lib/systemd/user/yuki-indexd.service
 COPY native/polkit/org.yuki.settings.policy /usr/share/polkit-1/actions/
 
-# Browser: Kinoite ships Firefox in the base image; we keep it as the default browser.
-# Apps: Discover (in Kinoite) is shown as "Software" and installs Flatpaks from Flathub.
-# Chrome, Brave, Edge etc. are one click away there — never preinstalled without asking.
 RUN rpm -q firefox plasma-discover plasma-discover-flatpak
-# Flathub for apps; Flatpaks keep apps sandboxed and separate from the OS image
 RUN mkdir -p /etc/flatpak/remotes.d && \
     curl -fsSL https://dl.flathub.org/repo/flathub.flatpakrepo -o /etc/flatpak/remotes.d/flathub.flatpakrepo
 
-# Windows apps: .exe/.msi open with `yuki-run-exe` (Bottles/Wine, asks before installing).
-# `yuki-windows-apps` sets up Bottles, Steam (Proton), Heroic or a Windows VM — each only on the user's yes.
-# kdialog is used for the prompts.
 RUN rpm -q kdialog || (dnf -y install kdialog && dnf clean all)
 
-# YUKI Machines: virtual machines with QEMU/KVM + libvirt (per-user session, no root needed),
-# UEFI (edk2) and a software TPM (swtpm) so Windows 11 installs. `yuki-vm` wraps it; `yuki-switch` restarts into another OS.
 RUN dnf -y install qemu-kvm libvirt-daemon-kvm libvirt-client virt-install virt-viewer edk2-ovmf swtpm swtpm-tools osinfo-db-tools virtiofsd \
       && dnf clean all
 
-# YUKI Shield: ClamAV signatures, refreshed by freshclam (only downloads signatures; sends nothing about you)
 RUN dnf -y install clamav clamav-update && dnf clean all && systemctl enable clamav-freshclam.service
 
-# Security baseline: keep SELinux enforcing and firewalld on (do not weaken for convenience)
 RUN systemctl enable firewalld.service && \
     sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
 

@@ -1,18 +1,12 @@
-// Window manager for the shell lab. Geometry rules live in core/geometry.js (tested).
 import * as G from '../core/geometry.js';
 import { ic } from '../core/icons.js';
 import { esc } from '../core/dom.js';
 import { announce } from '../core/a11y.js';
 
-/**
- * @typedef {{id:string, app:string, el:HTMLElement, body:HTMLElement, rect:G.Rect, mode:null|'max'|'full'|G.SnapKind, min:boolean, z:number, inst?:{unmount?:()=>void, arg?:(a:any)=>void}}} Win
- */
 export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, getSpaces = () => [] }) {
-  /** @type {Map<string,Win>} */
   const wins = new Map();
   let z = 10, seq = 0, opened = 0, current = 'work';
   const viewport = () => ({ w: innerWidth, h: innerHeight });
-  // work area follows the taskbar: bottom (default), top, or auto-hidden (full height)
   const area = () => { const d = document.documentElement.dataset, hide = d.tbhide === 'true', top = d.tbpos === 'top'; return G.workArea(viewport(), { top: hide ? 10 : top ? 84 : 10, bottom: hide ? 10 : top ? 10 : 84, side: 8 }); };
   const compact = () => G.isCompact(area());
   const reduced = () => document.documentElement.dataset.motion === 'reduced';
@@ -32,7 +26,7 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
 
   function apply(w, animate = false) {
     const r = targetRect(w);
-    if (!w.mode && !compact()) w.rect = r; // normal rect is kept reachable
+    if (!w.mode && !compact()) w.rect = r;
     w.el.classList.toggle('anim', animate && !reduced());
     Object.assign(w.el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
     w.el.classList.toggle('max', w.mode === 'max' || compact());
@@ -67,13 +61,12 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
     bus.emit('win:focus', w);
   }
 
-  /** @param {{space?:string, rect?:G.Rect, mode?:any, min?:boolean, restore?:boolean}} [opts] */
   function open(appId, arg, opts = {}) {
     const app = apps[appId];
     if (!app) { console.warn('[yuki] unknown app', appId); return null; }
     const existing = byApp(appId);
     if (existing) {
-      if (existing.space !== current && !opts.restore) { // bring it here instead of opening a duplicate
+      if (existing.space !== current && !opts.restore) {
         const from = getSpaces().find(s => s.id === existing.space)?.name;
         existing.space = current; existing.el.hidden = false;
         if (from) announce(`${app.name} moved here from ${from}`);
@@ -109,7 +102,6 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
     const body = el.querySelector('.wb');
     const saved = opts.rect ?? store.get('windows')?.[appId];
     const rect = saved ? G.keepOnScreen(saved, area()) : G.cascade(opened++, { w: app.w, h: app.h }, area());
-    /** @type {Win} */
     const w = { id, app: appId, el, body, rect, mode: opts.mode ?? null, min: !!opts.min, z: 0, space: opts.space ?? current };
     wins.set(id, w);
     layer.append(el);
@@ -174,18 +166,16 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
     tb.addEventListener('contextmenu', e => { e.preventDefault(); windowMenu(w, e.clientX, e.clientY); });
     tb.addEventListener('keydown', e => { if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { e.preventDefault(); const r = tb.getBoundingClientRect(); windowMenu(w, r.left + 20, r.bottom); } });
 
-    // drag to move / snap
     tb.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.target.closest('button') || compact() || w.mode === 'full') return;
       const start = { px: e.clientX, py: e.clientY, rect: { ...targetRect(w) } };
-      // Where the window should return to if this drag ends in a snap (WM convention: restore = pre-drag place).
       const restoreTo = { ...(w.mode ? G.fitSize(w.rect, area()) : start.rect) };
       let moved = false, snap = null;
       tb.setPointerCapture(e.pointerId);
       const move = ev => {
         const dx = ev.clientX - start.px, dy = ev.clientY - start.py;
         if (!moved && Math.hypot(dx, dy) < 4) return;
-        if (!moved && w.mode) { // tear out of a snap/max: keep pointer at same relative x
+        if (!moved && w.mode) {
           const ratio = (start.px - start.rect.x) / start.rect.w;
           const normal = G.fitSize(w.rect, area());
           w.mode = null;
@@ -205,7 +195,7 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
       let ended = false;
       const up = ev => {
         if (ended) return; ended = true;
-        if (ev?.type === 'pointerup') move(ev); // apply the final position (moves can be coalesced into pointerup)
+        if (ev?.type === 'pointerup') move(ev);
         tb.removeEventListener('pointermove', move);
         tb.removeEventListener('pointerup', up);
         tb.removeEventListener('pointercancel', up);
@@ -219,7 +209,6 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
       tb.addEventListener('lostpointercapture', up, { once: true });
     });
 
-    // resize
     el.querySelectorAll('.rz').forEach(h => h.addEventListener('pointerdown', e => {
       if (e.button !== 0 || compact() || w.mode) return;
       e.stopPropagation();
@@ -238,7 +227,7 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
       };
       h.addEventListener('pointermove', move);
       h.addEventListener('pointerup', up);
-      h.addEventListener('lostpointercapture', up); // never leave a resize stuck
+      h.addEventListener('lostpointercapture', up);
     }));
   }
 
@@ -267,7 +256,6 @@ export function createWM({ layer, ghost, store, bus, apps, menu, gutter = 6, get
     w.ontop = !!on; w.el.classList.toggle('ontop', w.ontop); w.el.style.zIndex = String(w.ontop ? w.z + 4000 : w.z);
     announce(on ? apps[w.app].name + ' stays on top' : apps[w.app].name + ' no longer on top');
   }
-  /** Put a window at an exact rect (used by Tile all and Panel layouts). */
   function place(w, r) { if (!w || compact()) return; w.mode = null; w.rect = G.keepOnScreen(G.fitSize(r, area()), area()); apply(w, true); saveGeometry(w); }
   function setSpace(id) {
     current = id;

@@ -1,5 +1,3 @@
-// Offline unit conversion for Yuki Command: "10 km to mi", "72 f in c", "2.5 gb to mb".
-
 const U = {
   length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254 },
   mass: { kg: 1, g: 0.001, mg: 1e-6, lb: 0.45359237, oz: 0.028349523125, t: 1000 },
@@ -26,7 +24,6 @@ function temp(v, from, to) {
   return to === 'c' ? c : to === 'f' ? c * 9 / 5 + 32 : c + 273.15;
 }
 
-/** @returns {{value:number, from:string, to:string, result:number, kind:string}|null} */
 export function convert(query) {
   const m = String(query).trim().toLowerCase().match(/^(-?\d+(?:\.\d+)?)\s*([a-z°/]+)\s+(?:to|in|as|into)\s+([a-z°/]+)$/);
   if (!m) return null;

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# yuki-care — native clean-up for YUKI OS. UNVERIFIED (written without a test machine).
-# Default is a dry run: it only reports. Pass --apply to act; every step asks first unless --yes.
 set -euo pipefail
 APPLY=0; YES=0
 for a in "$@"; do case "$a" in --apply) APPLY=1;; --yes) YES=1;; -h|--help) echo "usage: yuki-care [--apply] [--yes]"; exit 0;; esac; done

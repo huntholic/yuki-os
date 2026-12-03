@@ -1,5 +1,3 @@
-// Yuki Flow — pure space model. Windows are never closed by space operations; they are re-homed.
-
 export const MAX_SPACES = 9;
 
 export function defaultSpaces() {
@@ -34,10 +32,6 @@ export function renameSpace(spaces, id, name) {
   return spaces.map(s => (s.id === id ? { ...s, name: n } : s));
 }
 
-/**
- * Remove a space. Its windows must be moved, never discarded.
- * @returns {{spaces:any[], moveTo:string}}
- */
 export function removeSpace(spaces, id, current) {
   if (spaces.length <= 1) throw new Error('You need at least one space.');
   const idx = spaces.findIndex(s => s.id === id);
@@ -47,7 +41,6 @@ export function removeSpace(spaces, id, current) {
   return { spaces: rest, moveTo };
 }
 
-/** Summary text for the restore prompt, e.g. "Work: Settings, About · Study: Welcome". */
 export function summarize(layouts, spaces, appName) {
   return spaces
     .map(s => ({ s, wins: layouts[s.id] ?? [] }))

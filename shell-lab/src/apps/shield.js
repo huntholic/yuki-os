@@ -1,5 +1,3 @@
-// YUKI Shield — protection you can see. Scans YUKI files for disguised programs and test viruses,
-// quarantines them (always restorable), watches new files live, and gives a plain checkup.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -21,7 +19,6 @@ export async function scanAll(ctx, onProgress = () => {}) {
   return { files: files.length, found: found.sort((a, b) => (a.level === 'danger' ? -1 : 1) - (b.level === 'danger' ? -1 : 1)) };
 }
 
-/** Live protection: check every file written or moved into YUKI. */
 export function startLive(ctx) {
   let busy = new Set();
   return ctx.vfs.onChange(async (what, p) => {

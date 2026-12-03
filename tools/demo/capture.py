@@ -1,9 +1,3 @@
-"""Capture crisp per-scene footage of the shell lab for the edited film.
-
-Uses the Chrome DevTools screencast (JPEG frames with timestamps) instead of Playwright's low-bitrate
-video. Writes /tmp/yuki-film/raw/<scene>/NNNNN.jpg resampled to 30 fps, plus focus events for zooms.
-Usage: python3 tools/demo/capture.py
-"""
 import asyncio, base64, functools, http.server, io, json, math, os, random, shutil, threading
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw, ImageFilter
@@ -53,13 +47,11 @@ class Rec:
         if self.on: self.sounds.append([kind, round(self.now(), 3)])
 
     async def focus(self, sel=None, rect=None, pad=36):
-        """Mark a zoom target (CSS px) at the current time; sel=None and rect=None means full view."""
         if sel:
             rect = await self.pg.evaluate("(s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height] : null }", sel)
         self.events.append({'t': round(self.now(), 3), 'rect': rect, 'pad': pad})
 
     async def stop(self, name, length):
-        # never cut the action short: a scene lasts at least until its last step plus a beat
         length = round(max(length, self.now() + 1.0), 2)
         await self.pg.wait_for_timeout(max(0, int((length - self.now()) * 1000)))
         self.on = False
@@ -113,14 +105,14 @@ async def main():
             cx, cy = (x0 + x) / 2 + nx * bend, (y0 + y) / 2 + ny * bend
             n = max(8, int(dur * 60))
             for i in range(1, n + 1):
-                t = i / n; e = t * t * t * (t * (6 * t - 15) + 10)        # smootherstep: slow start, slow finish
+                t = i / n; e = t * t * t * (t * (6 * t - 15) + 10)
                 bx = (1 - e) ** 2 * x0 + 2 * (1 - e) * e * cx + e * e * x
                 by = (1 - e) ** 2 * y0 + 2 * (1 - e) * e * cy + e * e * y
                 await pg.mouse.move(bx, by); await asyncio.sleep(dur / n)
         async def move(x, y, ms=None):
             x0, y0 = pos['x'], pos['y']; d = math.hypot(x - x0, y - y0)
             dur = (ms / 1000) if ms else min(1.05, .32 + d / 1500)
-            if d > 260:                                                   # long moves overshoot a touch, then settle
+            if d > 260:
                 ox, oy = x + (x - x0) / d * rnd.uniform(6, 14), y + (y - y0) / d * rnd.uniform(4, 10)
                 await glide(x0, y0, ox, oy, dur * .86); await glide(ox, oy, x, y, .16)
             else: await glide(x0, y0, x, y, dur)
@@ -146,12 +138,10 @@ async def main():
         await pg.goto(url); await pg.wait_for_function('window.__yuki'); await w(2600)
         await move(VW * .62, VH * .55, 50)
 
-        # 1 — lock → desktop
         await r.start(); await w(1400); await key('Enter'); await w(1600)
         await move(VW * .5, VH - 60, 900); await r.focus('#taskbar', pad=60); await w(2200); await r.focus(None); await move(VW * .7, VH * .45, 700)
         await r.stop('s1-desktop', 7.5)
 
-        # 2 — Command: maths, units, a timer that lands in the Pill
         await r.start(); await w(400); await pg.keyboard.press('Control+k'); await w(250); await r.focus('#cmd', pad=50); await w(500)
         await typ('1299*12/100'); await w(1000)
         await pg.fill('#cmdq', ''); await typ('10 km in miles'); await w(1000)
@@ -159,7 +149,6 @@ async def main():
         await no_toasts(); await r.focus('#pill', pad=150); await w(1700); await r.focus(None)
         await r.stop('s2-command', 9.5)
 
-        # 3 — Write: type a document, save a real .docx
         await close_all(); await pg.evaluate("__yuki.ctx.timers ? 0 : 0; document.querySelectorAll('#pill [data-a]').forEach(b => b.click())")
         await pg.evaluate("__yuki.wm.open('write')"); await w(700); await pg.keyboard.press('Alt+ArrowUp'); await w(500)
         await r.start(); await w(300); await r.focus('.win.front .wpage', pad=40)
@@ -170,7 +159,6 @@ async def main():
         await r.focus('.win.front .ostatus', pad=120); await w(1500)
         await r.stop('s3-write', 12)
 
-        # 4 — Sheets: numbers, a formula, Σ, a chart
         await close_all(); await pg.evaluate("__yuki.wm.open('sheets')"); await w(700); await pg.keyboard.press('Alt+ArrowUp'); await w(500)
         await r.start(); await w(300); await r.focus('.win.front .gridwrap', pad=-60)
         rows = [('Rent', '15000'), ('Food', '6000'), ('Travel', '2500')]
@@ -184,7 +172,6 @@ async def main():
         await click('#sChart'); await r.focus('.win.front #sChartBox', pad=60); await w(1500)
         await r.stop('s4-sheets', 12)
 
-        # 5 — Slides: a big-number slide, a theme, present
         await close_all(); await pg.evaluate("__yuki.wm.open('slides')"); await w(700); await pg.keyboard.press('Alt+ArrowUp'); await w(500)
         await r.start(); await w(300)
         await click('#pAdd'); await pg.select_option('.win.front #pLayout', 'big'); await w(300)
@@ -194,7 +181,6 @@ async def main():
         await click('#pPlay'); await w(2000); await pg.keyboard.press('Escape'); await w(400)
         await r.stop('s5-slides', 12)
 
-        # 6 — Shield: live warning, scan, quarantine
         await close_all(); await r.start(); await w(300)
         await pg.evaluate("__yuki.vfs.write('/Downloads/invoice.pdf.exe', new Uint8Array([77,90,144,0]), {overwrite:true})"); await w(900)
         await r.focus('#toasts', pad=120); await w(1500); await r.focus(None); await no_toasts()
@@ -203,7 +189,6 @@ async def main():
         await click('#shRes [data-qi="0"]'); await w(900); await no_toasts(); await w(600)
         await r.stop('s6-shield', 10)
 
-        # 7 — Store: search, open an app, get it
         await close_all(); await pg.evaluate("__yuki.wm.open('software')"); await w(700); await pg.keyboard.press('Alt+ArrowUp'); await w(600)
         await r.start(); await w(600)
         await click('.win.front #sq'); await typ_in('.win.front #sq', 'disc', 110); await w(700)
@@ -212,7 +197,6 @@ async def main():
         await click('.win.front .ystore .side [data-cat="Games"]'); await w(1400)
         await r.stop('s7-store', 10.5)
 
-        # 8 — Machines: a Windows 11 machine
         await close_all(); await pg.evaluate("__yuki.wm.open('machines')"); await w(700); await pg.keyboard.press('Alt+ArrowUp'); await w(500)
         await r.start(); await w(300); await r.focus('.win.front', pad=24)
         await click('.win.front .ocard[data-os="win11"]'); await w(500)
@@ -220,7 +204,6 @@ async def main():
         await click('.win.front #mf .btn.pri'); await w(500); await no_toasts(); await r.focus('.win.front .mcmds', pad=40); await w(1800)
         await r.stop('s8-machines', 10)
 
-        # 9 — Care: score, FPS overlay, Boost
         await close_all(); await pg.evaluate("__yuki.wm.open('care')"); await w(1200)
         await r.start(); await w(300); await r.focus('.win.front', pad=30); await w(900)
         await pg.keyboard.press('Control+Shift+F'); await w(300); await r.focus('#perfhud', pad=110); await w(1500)
@@ -228,7 +211,6 @@ async def main():
         await pg.keyboard.press('Control+Shift+F'); await w(300)
         await r.stop('s9-care', 7.5)
 
-        # 10 — Panel Mode + Pill + Scratchpad
         await close_all(); await pg.evaluate("__yuki.boost ? 0 : 0; document.body.classList.contains('boost') && __yuki.ctx.boost && __yuki.ctx.boost(false)")
         await pg.evaluate("['notes','files','calendar','write'].forEach(a => __yuki.wm.open(a))"); await w(900)
         await pg.keyboard.press('Control+k'); await typ('timer 25 min'); await w(300); await key('Enter'); await w(400); await no_toasts()
@@ -237,7 +219,6 @@ async def main():
         await pg.keyboard.press('Alt+x'); await w(400); await r.focus('#scratch', pad=70); await typ_in('#spT', 'call bhai at 6, buy milk'); await w(900); await pg.keyboard.press('Escape'); await r.focus(None); await w(300)
         await r.stop('s10-panel', 9.5)
 
-        # 11 — Ensō Clock wallpaper
         await pg.keyboard.press('Alt+p'); await close_all(); await pg.evaluate("document.querySelectorAll('#pill [data-a]').forEach(b => b.click())")
         await pg.evaluate("__yuki.wm.open('settings','appearance')"); await w(900)
         await r.start(); await w(300); await r.focus('.win.front .walls', pad=60); await w(600)

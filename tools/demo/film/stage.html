@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>YUKI film stage</title>
-<style>
-  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000;color:#f4f4f0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+<style>  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000;color:#f4f4f0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   #view{position:absolute;inset:0;overflow:hidden;background:#000}
   #view img{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0;will-change:transform}
   #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 80% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
@@ -24,8 +23,7 @@
   #tag{font-weight:300;font-size:34px;color:#d0d0cb;margin-top:34px}
   #small{font:400 19px Inter;color:#8a8a86;margin-top:40px;letter-spacing:.04em}
   #sweep{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%);mix-blend-mode:screen}
-  #cardbg{position:absolute;inset:0;background:radial-gradient(ellipse 55% 55% at 50% 48%,rgba(255,255,255,.07),transparent 70%),#030303}
-</style></head>
+  #cardbg{position:absolute;inset:0;background:radial-gradient(ellipse 55% 55% at 50% 48%,rgba(255,255,255,.07),transparent 70%),#030303}</style></head>
 <body>
 <div id="view"><img id="img" alt=""><div id="vig"></div><div id="scrim"></div></div>
 <div id="chip"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-width="4"/><path d="M16 46 L48 18" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><span id="chipT"></span></div>
@@ -42,7 +40,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const prog = (t, a, b) => clamp((t - a) / (b - a));
 const eo = x => 1 - Math.pow(1 - x, 3);
 const eo5 = x => 1 - Math.pow(1 - x, 5);
-const eio = x => x < .5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2;     // ease-in-out quint: soft camera
+const eio = x => x < .5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2;
 const back = x => { const c = 1.4; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const lerp = (a, b, x) => a + (b - a) * x;
 const VW = 1440, VH = 810, W = 1920, H = 1080, MOVE = 1.5;
@@ -94,18 +92,15 @@ window.render = async (t) => {
     const idx = Math.min(S.frames - 1, Math.max(0, Math.round(t * 30 * (S.speed || 1))));
     const img = $('img'), src = `../raw/${S.id}/${String(idx).padStart(5, '0')}.jpg`;
     if (!img.src.endsWith(src.slice(2))) { img.src = src; await img.decode(); }
-    // camera: zoom targets + a slow drift so the picture always breathes
     const c = cameraAt(t), push = 1 - 0.035 * eio(t / L), cw = c.w * push, ch = c.h * push;
     const cx = c.x + (c.w - cw) / 2 + Math.sin(t * .45) * 3, cy = c.y + (c.h - ch) / 2 + Math.cos(t * .37) * 2;
-    // scene in: ink reveal from the centre; scene out: gentle push + fade
     const kin = eo5(prog(t, 0, .85)), kout = prog(t, L - .5, L);
-    const z = 1 + .06 * (1 - kin) + .03 * eio(kout), s = W / cw * z;          // extra zoom around the view centre
+    const z = 1 + .06 * (1 - kin) + .03 * eio(kout), s = W / cw * z;
     const ox = -cx * s - (W / 2) * (z - 1), oy = -cy * s - (H / 2) * (z - 1);
     img.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
     const view = $('view');
     view.style.clipPath = kin < 1 ? `circle(${kin * 120}% at 50% 52%)` : 'none';
     view.style.filter = kout > 0 ? `brightness(${1 - kout}) blur(${kout * 6}px)` : '';
-    // caption: in with masked lines, holds, then shrinks into the corner chip
     const hold = Math.min(4.6, L * .5), cOut = eo(prog(t, hold, hold + .6));
     const a0 = .55;
     words.forEach((w, i) => { const k = eo5(prog(t, a0 + .12 + i * .07, a0 + .95 + i * .07)); w.style.transform = `translateY(${(1 - k) * 105 + cOut * -40}%)`; w.style.opacity = String(1 - cOut); });
@@ -115,7 +110,6 @@ window.render = async (t) => {
     $('scrim').style.opacity = String(Math.max(0, eo(prog(t, .2, 1)) - cOut * .85));
     const kc = back(prog(t, hold + .35, hold + .95)) * (1 - kout);
     const chip = $('chip'); chip.style.opacity = String(clamp(kc)); chip.style.transform = `translateY(${(1 - clamp(kc)) * -16}px) scale(${.9 + .1 * kc})`;
-    // progress bar for the whole film
     const p0 = (S.index - 1) / S.total, p1 = S.index / S.total;
     $('bar').style.width = `${lerp(p0, p1, t / L) * 100}%`; $('bar').style.opacity = String(.85 * (1 - kout * .6));
     $('sweep').style.opacity = '0';
