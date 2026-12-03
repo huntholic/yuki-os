@@ -1,4 +1,4 @@
-// Web helpers — pure, unit-tested. Turns what someone types into a safe http(s) URL or a web search.
+// Web helpers. Turns what someone types into a safe http(s) URL or a web search.
 
 export const ENGINES = {
   google: { name: 'Google', url: 'https://www.google.com/search?q=' },

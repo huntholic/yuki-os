@@ -180,7 +180,7 @@ function windowsApps(main, ctx) {
     ['Games with kernel anti-cheat', 'Valorant, League of Legends, Fortnite, Warzone, Apex', 'Blocked by the game makers, not by YUKI. Use Windows on another drive.', 'Don’t run'],
     ['Pro apps with tight Windows ties', 'Adobe Creative Cloud, MS Office desktop, some CAD/ERP', 'Use the web versions, a Linux alternative, or a Windows virtual machine.', 'Usually not'],
   ];
-  main.innerHTML = page('Windows apps', 'No OS except Windows runs every Windows app. YUKI covers most of them, and is honest about the rest.') + `
+  main.innerHTML = page('Windows apps', 'No OS except Windows runs every Windows app. YUKI runs most of them. Here is what works and what doesn’t.') + `
     <div class="list">${rows.map(([k, eg, how, st]) => `<div class="item" style="align-items:flex-start;gap:12px"><span style="flex:1"><b>${esc(k)}</b><br><span class="faint small">${esc(eg)}</span><br><span class="small">${esc(how)}</span></span><span class="ychip">${esc(st)}</span></div>`).join('')}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="waCopy">${ic('copy')}Copy setup command</button><button class="btn" id="waSoft">${ic('bag')}Open YUKI Store</button></div>
     <p class="faint small" style="margin-top:10px">In YUKI OS, “Copy setup command” gives <code class="mono">yuki-windows-apps</code> — it sets up Bottles, Steam, Heroic or a Windows VM, each only if you tick it. This browser lab can’t run .exe files.</p>`;

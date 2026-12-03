@@ -13,10 +13,12 @@ export function createFileIndex({ vfs, store }) {
     }));
     return entries;
   }
-  const refresh = () => { clearTimeout(timer); timer = setTimeout(() => (ready = rebuild()), 120); };
+  // Files can move while the index is being rebuilt; keep the old index and try again shortly.
+  const build = () => rebuild().catch(() => { clearTimeout(timer); timer = setTimeout(() => (ready = build()), 400); return entries; });
+  const refresh = () => { clearTimeout(timer); timer = setTimeout(() => (ready = build()), 120); };
   vfs.onChange(refresh);
   store.subscribe(p => { if (p.startsWith('memoryLane') || p === '*') refresh(); });
-  ready = rebuild();
+  ready = build();
   return {
     ready: () => ready,
     all: () => entries,

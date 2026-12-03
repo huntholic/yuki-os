@@ -6,7 +6,7 @@ import { basename, dirname } from '../core/vfs.js';
 
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
-/** Expand a snippet if the word before the caret is a known key. Pure; unit-tested. */
+/** Expand a snippet if the word before the caret is a known key. */
 export function expandAt(text, caret, snippets) {
   const before = text.slice(0, caret), m = before.match(/(^|\s)(;[a-z0-9_-]{1,24})$/i);
   if (!m) return null;

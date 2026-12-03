@@ -1,4 +1,4 @@
-// YUKI Store catalogue. Every Flathub ID and web address here is real; nothing is rated or sized because we don't have honest numbers.
+// YUKI Store catalogue: Flathub IDs and official web addresses.
 // fp = Flathub ID (installs in YUKI OS) · web = official web version (works right now, even in the lab)
 const A = (cat, name, dev, desc, fp, web, tags = '') => ({ cat, name, dev, desc, fp, web, tags, id: (fp || name).toLowerCase().replace(/[^a-z0-9]+/g, '-') });
 

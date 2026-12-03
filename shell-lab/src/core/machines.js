@@ -1,4 +1,4 @@
-// YUKI Machines: virtual machine presets and the exact command YUKI OS runs. Pure; unit-tested.
+// YUKI Machines: VM presets and the yuki-vm command for them.
 // osinfo ids are libosinfo short-ids (`osinfo-query os`). Minimums follow each vendor's published requirements.
 export const OSES = [
   { id: 'yuki', name: 'YUKI OS', fam: 'Linux', osinfo: 'fedora-unknown', ram: 4, cpu: 2, disk: 40, uefi: true, get: 'Your own YUKI OS image' },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates shell-lab/styles/tokens.css and qml-spike/Theme.qml from design/tokens.json.
+// Generates shell-lab/styles/tokens.css and native/shell/contents/ui/Theme.qml from design/tokens.json.
 // No dependencies. Pure `generateCSS` / `generateQML` are exported for tests.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +82,6 @@ if (isMain) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const tokens = JSON.parse(readFileSync(join(root, 'design/tokens.json'), 'utf8'));
   writeFileSync(join(root, 'shell-lab/styles/tokens.css'), generateCSS(tokens));
-  writeFileSync(join(root, 'qml-spike/Theme.qml'), generateQML(tokens));
-  console.log('tokens → shell-lab/styles/tokens.css, qml-spike/Theme.qml');
+  writeFileSync(join(root, 'native/shell/contents/ui/Theme.qml'), generateQML(tokens));
+  console.log('tokens → shell-lab/styles/tokens.css, native/shell/contents/ui/Theme.qml');
 }

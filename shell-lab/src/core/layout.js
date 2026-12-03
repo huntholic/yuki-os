@@ -1,4 +1,4 @@
-// Window layouts for "Tile all": an even grid, or one main window with a stack. Pure, unit-tested.
+// Window layouts for "Tile all": an even grid, or one main window with a stack.
 
 /** @param {number} n @param {{x:number,y:number,w:number,h:number}} a work area @param {'grid'|'main'} kind */
 export function tile(n, a, kind = 'grid', g = 8) {

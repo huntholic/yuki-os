@@ -15,14 +15,16 @@ ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv4
 
 CHAPTERS = [
     ('s1-desktop', 'A calm desktop', 'One taskbar. Your spaces, your apps, a quiet tray. Nothing blinks for attention.'),
-    ('s2-command', 'Find anything', 'Yuki Command — apps, files, maths and units. Ctrl K. Fully offline.'),
-    ('s3-flow', 'Spaces that remember', 'Snap windows with even gutters. Switch spaces — nothing ever closes.'),
-    ('s4-memory', 'Memory Lane', 'Search the way you remember. It asks before reading inside your files.'),
-    ('s5-assist', 'An assistant that asks', 'Yuki Assist asks first, logs everything — and never deletes.'),
-    ('s6-brief', 'Your day, quietly', 'Daily Brief: events, tasks and recent files on one calm screen.'),
-    ('s7-terminal', 'Real tools', 'A terminal that works on your files. Deletions go to Trash.'),
-    ('s9-apps', 'The web, and your apps', 'Search Google, save sites as apps. Chrome, Brave, VLC and more from Flathub.'),
-    ('s8-wallpaper', 'Make it yours', 'Ensō by default — or any picture you love. Light or dark.'),
+    ('s2-command', 'Find anything', 'Ctrl K for apps, files, maths and units. Timers land in the Yuki Pill at the top.'),
+    ('s3-write', 'Write, and keep it', 'A word processor that saves real .docx files you can open anywhere.'),
+    ('s4-sheets', 'Sheets that count', 'Formulas, rupee formats, live sums and a chart. Saves real .xlsx.'),
+    ('s5-slides', 'Slides, like a manga page', 'Ink themes, page-turn transitions and a presenter view.'),
+    ('s6-shield', 'Protection you can see', 'Shield stops disguised programs and keeps them in a quarantine you control.'),
+    ('s7-store', '501 apps, one store', 'Search, open, get. Web apps work at once; desktop apps install from Flathub.'),
+    ('s8-machines', 'Another OS, in a window', 'Windows, Linux or BSD in a virtual machine, with a snapshot before every start.'),
+    ('s9-care', 'Fast, and you can see why', 'A health score, a live FPS overlay and Boost for games.'),
+    ('s10-panel', 'Panel Mode', 'Windows become a manga page. A scratchpad is always one key away.'),
+    ('s11-wallpaper', 'A wallpaper that keeps time', 'The Ensō Clock fills with your day, one brush stroke at a time.'),
 ]
 
 
@@ -31,8 +33,9 @@ def scenes():
     for i, (sid, title, sub) in enumerate(CHAPTERS, 1):
         meta = json.load(open(f'{WORK}/raw/{sid}/meta.json'))
         n = len([f for f in os.listdir(f'{WORK}/raw/{sid}') if f.endswith('.jpg')])
-        out.append({'id': sid, 'kind': 'footage', 'index': i, 'total': len(CHAPTERS), 'title': title, 'sub': sub,
-                    'length': meta['length'], 'events': meta['events'], 'frames': n})
+        speed = min(1.45, max(1.0, meta['length'] / 11.5))     # long scenes play a little faster
+        out.append({'id': sid, 'kind': 'footage', 'index': i, 'total': len(CHAPTERS), 'title': title, 'sub': sub, 'speed': speed,
+                    'length': round(meta['length'] / speed, 2), 'events': [{**e, 't': e['t'] / speed} for e in meta['events']], 'frames': n})
     out.append({'id': 'outro', 'kind': 'outro', 'length': 6.0})
     return out
 

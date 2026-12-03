@@ -1,4 +1,4 @@
-// Extra Yuki Command answers — pure functions, unit-tested. Each returns null or {title, copy, subtitle?, extra?}.
+// Extra Yuki Command answers. Each returns null or {title, copy, subtitle?, extra?}.
 
 const pad = n => String(n).padStart(2, '0');
 const MS_DAY = 86400000;

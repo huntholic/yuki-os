@@ -79,14 +79,14 @@ window.setup = (scene) => {
   } else {
     $('word').textContent = 'YUKI';
     $('tag').textContent = 'Silence is a feature.';
-    $('small').textContent = scene.kind === 'outro' ? 'Public preview  ·  Open source (MIT)  ·  Native build in progress' : '';
+    $('small').textContent = scene.kind === 'intro' ? 'Version 1.0' : scene.kind === 'outro' ? 'YUKI OS 1.0  ·  Open source (MIT)  ·  github.com/huntholic/yuki-os' : '';
   }
 };
 
 window.render = async (t) => {
   const L = S.length;
   if (S.kind === 'footage') {
-    const idx = Math.min(S.frames - 1, Math.max(0, Math.round(t * 30)));
+    const idx = Math.min(S.frames - 1, Math.max(0, Math.round(t * 30 * (S.speed || 1))));
     const img = $('img'), src = `../raw/${S.id}/${String(idx).padStart(5, '0')}.jpg`;
     if (!img.src.endsWith(src.slice(2))) { img.src = src; await img.decode(); }
     // frame geometry: first scene grows out of full-bleed

@@ -1,6 +1,6 @@
 // YUKI Machines — run another OS in a window (like VirtualBox), or restart straight into one.
 // In YUKI OS this drives QEMU/KVM through `yuki-vm`. A browser can't run virtual machines, so here
-// you design the machine, YUKI checks it, keeps it, and gives you the exact command. No fake Start button.
+// the lab saves the machine and shows the command to run.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';

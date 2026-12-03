@@ -93,7 +93,7 @@ export function parseIntent(input, ctx = {}) {
   return { intent: 'unknown', args: { text: raw }, scope: null };
 }
 
-/** Extractive summary: picks the most representative sentences. Honest — no generation. */
+/** Extractive summary: picks the most representative sentences. */
 export function summarize(text, max = 3) {
   const sentences = String(text).replace(/[#*_>`-]+/g, ' ').split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x.split(' ').length >= 3);
   if (sentences.length <= max) return sentences;

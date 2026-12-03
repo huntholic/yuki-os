@@ -1,4 +1,4 @@
-// YUKI Shield scanning rules. Pure; unit-tested. These catch the tricks real attacks use on ordinary people:
+// Shield scanning rules. They catch the usual tricks:
 // disguised programs, hidden-extension names, macro documents, and the industry-standard EICAR test file.
 // It is not a signature antivirus — in YUKI OS, ClamAV does that part.
 export const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';

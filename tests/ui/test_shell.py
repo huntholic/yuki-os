@@ -827,9 +827,9 @@ async def main():
         bad = await unnamed_controls(pg); check('Machines controls are named', not bad, bad[:2])
         await pg.screenshot(path=f'{SHOTS}/45-machines.png')
         await pg.click('#mNew'); await pg.wait_for_timeout(200); await pg.click('.ocard[data-os="macos"]'); await pg.wait_for_timeout(300)
-        check('macOS is honestly refused on PCs', 'Apple hardware' in (await pg.text_content('#toasts')))
+        check('macOS is refused on PCs', 'Apple hardware' in (await pg.text_content('#toasts')))
         await pg.evaluate("__yuki.vfs.write('/Downloads/Setup.exe', 'MZ', {overwrite: true}).then(() => __yuki.ctx.openFile('/Downloads/Setup.exe'))"); await pg.wait_for_timeout(800)
-        check('Opening a .exe explains Windows apps honestly', 'Bottles' in (await pg.evaluate("document.body.innerText")) and 'Valorant' in (await pg.evaluate("document.body.innerText")))
+        check('Opening a .exe explains Windows apps', 'Bottles' in (await pg.evaluate("document.body.innerText")) and 'Valorant' in (await pg.evaluate("document.body.innerText")))
         bad = await unnamed_controls(pg); check('Windows apps page controls are named', not bad, bad[:2])
         # YUKI Office + Shield
         await pg.evaluate("__yuki.wm.list().forEach(w => __yuki.wm.close(w)); __yuki.wm.open('write')"); await pg.wait_for_timeout(500)

@@ -1,4 +1,4 @@
-// Fuzzy matching for Yuki Command. Pure; tested in tests/unit/fuzzy.test.mjs.
+// Fuzzy matching for Yuki Command.
 // Score tiers: exact (1000) > prefix (800) > word-start (600) > substring (400) > subsequence (≤200). -1 = no match.
 
 const norm = s => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');

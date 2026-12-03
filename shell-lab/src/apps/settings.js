@@ -1,5 +1,5 @@
-// Yuki Settings — Stage 1: Appearance, Accessibility, Keyboard, Privacy are real.
-// Remaining sections are documented placeholders that state their future system service (no fake controls).
+// Settings. Appearance, Accessibility, Keyboard and Privacy are fully working.
+// Remaining sections say which system service will back them in YUKI OS.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
@@ -304,7 +304,7 @@ export function settingsApp(ctx) {
         const [, t, icon, desc, svc] = PLANNED.find(x => x[0] === p);
         main.innerHTML = `<h2>${esc(t)}</h2>
           <div class="empty"><span class="art" aria-hidden="true"><canvas width="112" height="112" style="width:112px;height:112px"></canvas></span>
-            <b>Not built yet — planned for Stage 3</b>
+            <b>Not built yet</b>
             <span style="max-width:46ch">${esc(desc)}</span>
             <span class="tag">${ic(icon)} Will use: ${esc(svc)}</span>
             <span class="faint" style="font-size:var(--t-sm);max-width:46ch">A web page can't read or change these system settings, so this lab shows no controls here rather than pretend ones.</span></div>`;

@@ -1,5 +1,5 @@
 // YUKI Store — one place to find apps. Web versions install right now (as YUKI web apps);
-// desktop apps install from Flathub in YUKI OS. Nothing here is a fake button.
+// desktop apps install from Flathub in YUKI OS.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';

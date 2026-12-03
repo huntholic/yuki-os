@@ -1,4 +1,4 @@
-// YUKI icon set — 24px grid, 1.6 stroke, round caps/joins, no fills (YUKI_DESIGN_SYSTEM.md §8).
+// YUKI icon set: 24px grid, 1.6 stroke, round caps and joins, no fills.
 const P = {
   star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',

@@ -79,7 +79,10 @@ export async function opfsBackend() {
     async ls(dir) {
       const d = await dirHandle(dir); const out = [];
       for await (const [name, h] of d.entries()) {
-        if (h.kind === 'file') { const f = await h.getFile(); out.push({ name, kind: 'file', size: f.size, modified: f.lastModified }); }
+        if (h.kind === 'file') {
+          let f; try { f = await h.getFile(); } catch (e) { if (e?.name === 'NotFoundError') continue; throw e; }   // removed while listing
+          out.push({ name, kind: 'file', size: f.size, modified: f.lastModified });
+        }
         else out.push({ name, kind: 'dir', size: 0, modified: 0 });
       }
       return out;
@@ -176,7 +179,9 @@ export function createVFS(backend) {
     async deleteForever(name) { await backend.rm(join(TRASH, name)); const m = await trashMeta(); delete m[name]; await saveTrashMeta(m); changed('empty', name); },
     /** Every file under a folder (for indexing). Skips Trash and dot-files. */
     async walk(dir = '/', out = []) {
-      for (const e of await list(dir)) { if (e.kind === 'dir') await api.walk(e.path, out); else out.push(e); }
+      let entries;
+      try { entries = await list(dir); } catch (e) { if (e?.name === 'NotFoundError') return out; throw e; }   // folder moved away mid-walk
+      for (const e of entries) { if (e.kind === 'dir') await api.walk(e.path, out); else out.push(e); }
       return out;
     },
     async usage() { const files = await api.walk('/'); return { files: files.length, bytes: files.reduce((n, f) => n + f.size, 0) }; },

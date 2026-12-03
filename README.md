@@ -1,96 +1,61 @@
 # YUKI OS
 
-> **Silence is a feature.** A calm, black-and-white desktop for everyone — with a quiet manga touch in ink, panels and gutters.
+A calm, black-and-white desktop with a quiet manga touch. *Silence is a feature.*
 
-![YUKI desktop with the Ensō wallpaper](docs/media/shot-desktop.png)
+![The YUKI desktop](docs/media/desktop.jpg)
 
-**▶ Film (90 s):** [`docs/media/yuki-film.mp4`](docs/media/yuki-film.mp4)
+▶ [Watch the film](docs/media/yuki-film.mp4)
 
----
+YUKI has two parts:
 
-## What this is — honestly
-
-YUKI OS is a Linux-based operating system in progress. This repository contains:
-
-| | Status |
-|---|---|
-| **Shell lab** — the full desktop experience, running in a browser | ✅ Works today. Tested: 101 unit tests, 237 UI checks |
-| **Design system** — one token file → CSS and Qt/QML | ✅ Works today |
-| **Native kit** — Fedora bootc image, KWin script, QML shell, services | ⚠️ Written, **not yet built or booted** |
-
-So: you can use and judge the experience today; you cannot install YUKI on a computer yet.
-Anything in the lab that would need real hardware (Wi-Fi, Bluetooth, power) is shown disabled
-and says why. No feature is faked.
+- **Shell lab** (`shell-lab/`) — the whole desktop, running in a browser. Everything below works here today.
+- **YUKI OS image** (`native/`) — a Fedora Atomic (bootc) image with KDE's KWin underneath. It's written but hasn't been booted on real hardware yet.
 
 ## Try it
 
 ```bash
-git clone <this repo> yuki && cd yuki
+git clone https://github.com/huntholic/yuki-os && cd yuki-os
 python3 -m http.server 8080 -d shell-lab
-# open http://localhost:8080   (Chrome, Edge, Firefox or Safari)
 ```
-No install, no build, no dependencies, no network calls.
 
-## What you get
+Open http://localhost:8080 and press Enter on the lock screen. Ctrl K opens Yuki Command.
 
-**Desktop**
-- One taskbar: YUKI button, space icons, pinned + running apps, tray, clock, notifications
-- Windows that snap with even manga-panel gutters — mouse, touch or keyboard
-- **Yuki Flow** spaces (Work, Study, Creative, Gaming, Personal + your own): each keeps its windows, wallpaper, widgets, tasks and Silent Mode. Switching never closes anything
-- **Silent Mode**, quiet hours, per-app notification rules, Notification Center, Quick Panel
-- Wallpaper: **Ensō** (original, procedural) by default — or **any picture of your own** (fill / fit / centre, black-and-white or colour, per space)
-
-**Yuki Command** (`Ctrl K`) — apps, files, settings, spaces, actions, workflows, maths, unit conversion, timers, clipboard, recent. Offline; ranks 5,000 items in ~15 ms.
-
-**Browser & apps** — **Web** searches Google (or DuckDuckGo/Bing), opens addresses and lets you save any site as an app. **Software** lists Flathub apps — Chrome, Brave, Firefox, VLC, Spotify, LibreOffice, Krita, Steam… — with the real install command. In YUKI OS, Firefox is built in and Software installs Flatpaks in one click.
-
-**Apps** — Files (real private storage, tabs, preview, Trash with restore), Notes (Markdown), Calendar, Tasks, Terminal (real commands on your files), System Monitor, Media, Clipboard, Screenshot, App Library, Daily Brief, Settings, Welcome, About.
-
-**Intelligence, with consent**
-- **Memory Lane** — find files the way you remember them: *"pdf from last week"*, *"notes about wallpaper"*. Reads inside files only after you say yes.
-- **Yuki Assist** — open apps, add events and notes, start timers, switch spaces. Asks before every new kind of action, logs everything, refuses to delete. (No language model in this build — it says so.)
-- **Workflows** — "Focus session", "Start work", "Wind down", or build your own.
-
-**YUKI OS 1.0 — YUKI Office** (Write saves real .docx, Sheets real .xlsx with formulas, Slides with presenter view) · **YUKI Shield** (scan, live protection, quarantine) · **YUKI Store** (501 apps) · **YUKI Machines** (run Windows/Linux in a window) · Windows .exe via Bottles.
-
-**Also only on YUKI:** Ensō Clock wallpaper that fills with your day · **Yuki Pill** live activities · **Panel Mode** (windows become a manga page) · **Zen** · **Shelf** · **Scratchpad** · Ctrl Z **Undo** for files · text **snippets** · ink theme change · lock-screen glance.
-
-**New in 0.6 — 120 features** ([full list](docs/FEATURES.md)): **Yuki Care** optimiser with live FPS, Boost and benchmarks · Calculator · Clock · Focus · Text Editor · PDF viewer · Photos editor with manga **Ink** and **Tone** looks · voice/screen Recorder · Camera · Quick Look and bulk rename in Files · Overview, tiling, keep-on-top, emoji and clipboard pickers · PIN lock, screen time, backup & restore.
-
-**Accessibility** — keyboard for everything (`F6` moves between regions), screen-reader names on every control, high contrast, text size, density, reduced motion, large touch targets, phone layout.
+## What's inside
 
 | | |
 |---|---|
-| ![Command](docs/media/shot-command.png) | ![Memory Lane](docs/media/shot-memory-lane.png) |
-| ![Yuki Assist asks first](docs/media/shot-assist.png) | ![Daily Brief](docs/media/shot-brief.png) |
-| ![Web](docs/media/shot-web.png) | ![Software](docs/media/shot-software.png) |
-| ![Terminal](docs/media/shot-terminal.png) | ![Your own wallpaper](docs/media/shot-custom-wallpaper.png) |
+| ![Write](docs/media/write.jpg) | ![Sheets](docs/media/sheets.jpg) |
+| **Write** saves real .docx files. | **Sheets** saves real .xlsx, formulas included. |
+| ![Store](docs/media/store.jpg) | ![Shield](docs/media/shield-scan.jpg) |
+| **YUKI Store** — 501 apps, from Flathub or the web. | **Shield** — scans, live protection, quarantine. |
+| ![Machines](docs/media/machines.jpg) | ![Panel Mode](docs/media/panel-pill.jpg) |
+| **Machines** — run Windows or Linux in a window. | **Panel Mode** and the **Yuki Pill**. |
 
-## Keyboard
-`Ctrl K` Command · `Alt O` Overview · `Alt T` Tile · `Alt D` Desktop · `Alt .` Emoji · `Ctrl Shift V` Clipboard · `Ctrl Shift F` FPS · `Alt B` Boost · `Alt 1–9` spaces · `Alt Shift 1–9` move window · `Alt ← → ↑` snap · `Alt Q` Quick Panel · `Alt N` notifications · `Alt S` Silent · `Alt L` lock · `F6` next region · `?` all shortcuts
+Also: Slides with a presenter view, Files, Notes, Calendar and tasks, Terminal, Yuki Care (FPS, Boost, clean-up), Spaces, Memory Lane search, Yuki Assist, Daily Brief, Focus, Scratchpad (Alt X), text snippets, Ctrl Z for file mistakes, light and dark themes, high contrast and a keyboard shortcut for nearly everything.
 
-## Test it
+No accounts, no ads, no telemetry.
+
+## Windows apps and games
+
+Most Windows programs run with Bottles (Wine) — double-click the .exe. Most Windows games run through Steam with Proton. Games with kernel anti-cheat (Valorant, Fortnite, League) don't run on Linux, and macOS can't legally run in a VM on a PC.
+
+## Tests
+
 ```bash
-tools/check.sh      # tokens up to date → unit tests → UI tests (Playwright + Chrome)
+node --test tests/unit          # 117 tests
+python3 tests/ui/test_shell.py  # 280 browser checks (needs Playwright + Chrome)
 ```
-Last verified (27 Nov 2026): **101/101 unit**, **237/237 UI checks**, two consecutive green runs. CI: `.github/workflows/ci.yml`.
 
-## Repository
-| Path | What |
-|---|---|
-| `docs/` | Vision, architecture, design system, roadmap, security, testing, build guide, changelog |
-| `design/tokens.json` | Single source of design truth |
-| `shell-lab/` | The desktop (ES modules, no dependencies) |
-| `native/` | Stage 5 kit — image, KWin, QML, services (unverified) |
-| `tests/` | Unit (Node) and UI (Playwright) suites |
-| `press/` | Press kit and post drafts |
-| `tools/demo/` | `capture.py` + `film/render.py` re-make the film |
+## Layout
 
-## Roadmap
-Stages 1–4 done in the lab · Stage 5 written, needs a Linux build machine · Stage 6 public preview (this). Next: boot the image in a VM, real QML components, a screen-reader audit with real users, original wallpaper set by an artist, a local model behind Assist's permission layer. Details: `docs/YUKI_ROADMAP.md`.
-
-## Contributing
-Read `CONTRIBUTING.md`. Ground rule: never fake functionality.
+```
+shell-lab/   the desktop (HTML, CSS, JS modules — no build step)
+native/      the OS image: Containerfile, KWin script, QML shell, tools
+design/      design tokens → tools/build-tokens.mjs → CSS and QML
+tests/       unit and browser tests
+tools/       token build, checks, film capture
+```
 
 ## Licence
-MIT — see `LICENSE`. Lab-only reference images are **not** part of this repository (they are unlicensed); the public build hides the option entirely.
+
+MIT

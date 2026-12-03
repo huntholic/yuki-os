@@ -4,7 +4,7 @@ import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';
 import { basename, typeOf } from '../core/vfs.js';
 
-/** Panel layouts for a manga page: asymmetric, like a real page. Pure function, unit-tested. */
+/** Panel layouts for a manga page. */
 export function panels(n, a, g = 14) {
   const X = a.x + g, Y = a.y + g, W = a.w - 2 * g, H = a.h - 2 * g;
   const R = (x, y, w, h) => ({ x: Math.round(X + x * W), y: Math.round(Y + y * H), w: Math.round(w * W - (x + w < 1 ? g : 0)), h: Math.round(h * H - (y + h < 1 ? g : 0)) });

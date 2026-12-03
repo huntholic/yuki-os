@@ -1,4 +1,4 @@
-// Web (address bar + web apps) and Software (Flathub catalogue). Honest about what the lab can do.
+// Web: address bar, search and saved web apps.
 import { $, $$, esc } from '../core/dom.js';
 import { ic } from '../core/icons.js';
 import { announce } from '../core/a11y.js';

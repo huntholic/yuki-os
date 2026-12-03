@@ -1,4 +1,4 @@
-// YUKI Office core: real .docx and .xlsx in and out, plus the Sheets formula engine. Pure; unit-tested.
+// Office formats (.docx, .xlsx) and the Sheets formula engine.
 import { zip } from './zip.js';
 
 const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

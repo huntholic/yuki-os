@@ -1,4 +1,4 @@
-// YUKI shell lab — composition root (Stage 2). Wires core services, shell surfaces, providers and apps.
+// YUKI shell lab entry point: wires core services, shell surfaces, providers and apps.
 import { $, hhmm } from './core/dom.js';
 import { createStore } from './core/store.js';
 import { createBus } from './core/bus.js';

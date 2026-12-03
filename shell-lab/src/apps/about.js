@@ -46,9 +46,9 @@ export function aboutApp() {
       body.innerHTML = `
         <div class="row" style="gap:14px;align-items:center;margin-bottom:6px">
           <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 44 L46 20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-          <div><h2 style="margin:0;font-weight:500;font-size:var(--t-xl)">YUKI OS · shell lab 1.0.0</h2><div class="muted">Stages 1–4 in the lab · Stage 5–6 kits written</div></div>
+          <div><h2 style="margin:0;font-weight:500;font-size:var(--t-xl)">YUKI OS · shell lab 1.0.0</h2><div class="muted">Runs in your browser · native image in native/</div></div>
         </div>
-        <p class="muted" style="max-width:66ch">This is the design and interaction laboratory for YUKI OS, running in your browser. It is <b style="color:var(--t1);font-weight:500">not an operating system</b> and cannot change your hardware or files. The production shell will be Qt/QML on KWin, on a Fedora bootc image — see <span class="mono">docs/YUKI_ARCHITECTURE.md</span>.</p>
+        <p class="muted" style="max-width:66ch">This is the design and interaction laboratory for YUKI OS, running in your browser. It is <b style="color:var(--t1);font-weight:500">not an operating system</b> and cannot change your hardware or files. The production shell will be Qt/QML on KWin, on a Fedora bootc image. Its files are in <span class="mono">native/</span>.</p>
         <h3 class="label" style="margin:22px 0 6px">What works in this build</h3>
         <table class="t"><thead><tr><th scope="col">Feature</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead><tbody>
         ${STATUS.map(([f, s, n]) => `<tr><td>${esc(f)}</td><td><span class="tag ${s === 'Implemented' ? 'ok' : 'sim'}">${s}</span></td><td class="muted">${esc(n)}</td></tr>`).join('')}

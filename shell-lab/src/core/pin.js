@@ -1,5 +1,5 @@
 // Lab PIN: PBKDF2-SHA-256 with a random salt. The PIN itself is never stored.
-// Honest limit: this protects the lab's screen from a casual look; anyone with the browser's dev tools can reset it.
+// Note: this protects the lab's screen from a casual look; anyone with the browser's dev tools can reset it.
 
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const unhex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
